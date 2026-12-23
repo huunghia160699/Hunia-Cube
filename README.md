@@ -69,14 +69,14 @@ Mở http://127.0.0.1:1420 (chỉ nhằm phát triển/kiểm thử). Bản desk
 - Kéo ô màu để xoay lớp ngoài hoặc lớp giữa; R L U D F B M E S, xoay 90°, −90°, 180°. M theo L, E theo D, S theo F.
 - Điều chỉnh tốc độ, lịch sử, Undo/Redo/Reset, xáo trộn 10/20/25 lượt.
 - Nhập công thức như `R U R' U'`, chạy theo thứ tự. Giới hạn 200 lượt/lần.
-- Bốn bài học ký hiệu tương tác + minh họa công thức.
+- Năm bài học ký hiệu tương tác + minh họa công thức.
 - Bộ đếm lượt, thời gian thực hành, tỷ lệ ô đúng màu; giao diện tiếng Việt sáng/tối.
 - Lưu theme và tốc độ trên thiết bị. Chưa lưu trạng thái khối/lịch sử khi đóng ứng dụng.
 
 ### Ký hiệu theo góc nhìn
 
 - Kéo nền hoặc kéo chuột phải để xoay góc nhìn tự do, có thể lật qua mặt trên/dưới.
-- R, L, U, D, F, B tương ứng với phải, trái, trên, dưới, trước, sau của hướng nhìn gần nhất. Chấm màu tự đổi theo mặt tâm thực tế.
+- R, L, U, D, F, B tương ứng với phải, trái, trên, dưới, trước, sau của hướng nhìn gần nhất. Ô màu ký hiệu tự đổi theo mặt tâm thực tế.
 - Phím tắt, các nút, công thức và minh họa áp dụng cùng hệ quy chiếu. Công thức được chuyển sang các mặt thực ngay khi bắt đầu chạy.
 - Lịch sử và chuỗi xáo trộn hiển thị ký hiệu theo góc nhìn hiện tại; hoàn tác/làm lại luôn dùng mặt thực ban đầu.
 - Nút đặt lại góc nhìn trả về hướng chuẩn.
@@ -119,9 +119,22 @@ Bản Alpha chưa ký số bộ cài.
 - Browser preview dùng engine TypeScript, cùng quy ước mặt/hướng như Rust.
 - Các tài nguyên hình học được tạo trong ứng dụng, không tải ảnh hay mô hình ngoài.
 
+## CFOP — Giai đoạn 1: Cross
+
+1. Xáo trộn hoặc xoay khối tùy ý.
+2. Chọn **CFOP** trên thanh công cụ.
+3. Bấm **Giải Cross**. Ứng dụng sẽ xoay tuần tự, hiển thị công thức theo góc nhìn hiện tại và dừng khi cả 4 cạnh trắng khớp với tâm màu bên cạnh.
+
+Bộ giải Rust dựa trên trạng thái các sticker hiện tại, không đảo lịch sử xoay.
+Reverse BFS bao phủ 190.080 trạng thái của bốn cạnh trắng; lời giải tối ưu
+theo số lượt xoay mặt (180° tính một lượt), tối đa 8 lượt. Các tâm có thể
+di chuyển do M/E/S; bộ giải chuyển hệ quy chiếu theo tâm thực tế. Khối không
+bị đặt lại, các lượt giải được lưu vào lịch sử và hỗ trợ Undo/Redo.
+Bản web preview dùng cùng thuật toán TypeScript, còn desktop gọi Rust qua Tauri.
+
 ## Chưa thuộc phạm vi Alpha 0.1
 
-Chương trình giải 3×3 đầy đủ theo Beginner Method, nhập màu Rubik thật, thuật toán tự giải (Kociemba), CFOP, cơ sở dữ liệu thống kê, Rubik 2×2/4×4 và cập nhật tự động EXE.
+Chương trình giải 3×3 đầy đủ theo Beginner Method, nhập màu Rubik thật, thuật toán tự giải (Kociemba), F2L/OLL/PLL của CFOP, cơ sở dữ liệu thống kê, Rubik 2×2/4×4 và cập nhật tự động EXE.
 
 ### Kiểm tra UI tùy chọn
 
@@ -131,6 +144,7 @@ Với Chromium hoặc Chrome có hỗ trợ WebGL và Vite đang chạy, cài t�
 npm install --no-save --package-lock=false playwright-core
 $env:CHROME_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"
 node tests/ui-smoke.mjs
+node tests/cross-smoke.mjs
 ```
 
 Script kiểm tra thao tác thực tế trên bản web preview; không thay thế việc kiểm tra WebView2/Tauri trên Windows.

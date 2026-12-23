@@ -1,6 +1,13 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { turn, type Cube, type Move } from './engine';
+import { solveCrossPreview } from '../solver/cross';
 /** Desktop operations use Rust. Browser preview uses the equivalent tested engine. */
 export async function nextCube(cube: Cube, move: Move): Promise<Cube> {
   return isTauri() ? invoke<Cube>('turn_cube', { cube, movement: move }) : turn(cube,move);
+}
+
+/** The native solver computes from the current stickers, never from history. */
+export async function solveCross(cube: Cube): Promise<Move[]> {
+  if (isTauri()) return invoke<Move[]>('solve_cross', { cube });
+  return solveCrossPreview(cube);
 }

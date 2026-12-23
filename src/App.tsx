@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshCw, BookOpen, Box, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clock3, Crosshair, Gauge, History, Moon, Play, RotateCcw, RotateCw, Shuffle, Sun, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { CubeView, type CubeHandle } from './cube/CubeView';
 import { centerColors, correctStickers, FACE_INFO, isSlice, MOVE_SYMBOLS, SLICE_INFO, inverse, isSolved, parseMoves, scramble, solvedCube, type Cube, type Face, type Move, type MoveSymbol } from './cube/engine';
-import { nextCube } from './cube/backend';
+import { nextCube, solveCross } from './cube/backend';
+import { CrossPanel, type CrossPlayback } from './solver/CrossPanel';
+import { crossEdges } from './solver/cross';
 import { DEFAULT_ORIENTATION, toWorldMove, toViewMove, type ViewOrientation } from './cube/orientation';
 
 const LESSONS=[
@@ -12,8 +14,8 @@ const LESSONS=[
   {title:'Luyện đọc công thức',subtitle:'Phối hợp nhiều mặt',description:'Đọc từ trái sang phải, thực hiện từng ký hiệu liên tiếp. Sử dụng hoàn tác để kiểm tra từng bước.',sequence:"F R U R' U' F'",tip:'Bạn có thể đưa bất kỳ công thức hợp lệ nào vào ô công thức bên dưới.'},
   {title:'Xoay ba lớp giữa',subtitle:'M, E, S',description:'M xoay cùng chiều L, E cùng chiều D và S cùng chiều F. Các ô tâm có thể di chuyển.',sequence:"M E S S' E' M'",tip:'Mỗi lớp giữa có thể xoay 90°, ngược 90° hoặc 180°.'},
 ];
-type Mode='practice'|'learn';
-type TurnKind='normal'|'undo'|'redo'|'scramble';
+type Mode='practice'|'learn'|'cfop';
+type TurnKind='normal'|'undo'|'redo'|'scramble'|'cross';
 type Theme='dark'|'light';
 const displayMove=(m:string)=>m.replaceAll("'","′");
 const colorName:Record<Face,string>={R:'Đỏ',L:'Cam',U:'Trắng',D:'Vàng',F:'Xanh lá',B:'Xanh dương'};
@@ -30,6 +32,8 @@ export function App(){
   const [theme,setTheme]=useState<Theme>(()=>getSaved('hunia-theme','dark')==='light'?'light':'dark');
   const [speed,setSpeed]=useState(()=>Math.max(1,Math.min(5,Number(getSaved('hunia-speed','3'))||3)));
   const [busy,setBusy]=useState(false),locked=useRef(false);
+  const [crossPlayback,setCrossPlayback]=useState<CrossPlayback|null>(null);
+  const [crossSolving,setCrossSolving]=useState(false);
   const [activeMove,setActiveMove]=useState<Move|null>(null);
   const [orientation,setOrientation]=useState<ViewOrientation>(DEFAULT_ORIENTATION);
   const orientationRef=useRef<ViewOrientation>(DEFAULT_ORIENTATION);
@@ -65,9 +69,16 @@ export function App(){
   const resetClock=useCallback(()=>{clock.current={start:null,elapsed:0};setElapsed(0)},[]);
   const syncCube=useCallback((next:Cube)=>{state.current=next;setCube(next);view.current?.setCube(next)},[]);
   const run=useCallback(async(moves:Move[],kind:TurnKind='normal')=>{
-    if(locked.current||!moves.length||!view.current)return;
+    if(locked.current||(!moves.length&&kind!=='cross')||!view.current)return;
     locked.current=true;setBusy(true);setNotice('');setError('');
     try{
+      setCrossPlayback(null);
+      if(kind==='cross'){
+        setCrossSolving(true);
+        moves=await solveCross(state.current);
+        setCrossPlayback({moves,completed:0});
+        if(!moves.length){notify('Cross đã hoàn thành!');return}
+      }
       if(kind==='scramble'){
         syncCube(solvedCube());updateHistory([],0);setScrambleMoves([]);resetClock();
       }
@@ -79,11 +90,16 @@ export function App(){
         await view.current.animate(m,next,kind==='scramble'?90:[620,460,310,190,90][speed-1]);
         state.current=next;setCube(next);
         const h=hRef.current;
-        if(kind==='normal'){
+        if(kind==='normal'||kind==='cross'){
           const updated=[...h.moves.slice(0,h.cursor),m];updateHistory(updated,updated.length);
+          if(kind==='cross')setCrossPlayback(p=>p?{...p,completed:p.completed+1}:p);
         }else if(kind==='undo')updateHistory(h.moves,h.cursor-1);
         else if(kind==='redo')updateHistory(h.moves,h.cursor+1);
         else {completed.push(m);setScrambleMoves([...completed]);}
+      }
+      if(kind==='cross'){
+        if(!crossEdges(state.current).every(e=>e.solved))throw new Error('Không hoàn thành được Cross.');
+        notify('Đã giải đúng 4 cạnh trắng!');
       }
       if(kind!=='scramble'&&isSolved(state.current)){
         const c=clock.current;
@@ -91,7 +107,7 @@ export function App(){
         notify('Khối Rubik đã hoàn thành!');
       }
     }catch(e){setError(String(e));view.current?.setCube(state.current)}
-    finally{locked.current=false;setBusy(false);setActiveMove(null)}
+    finally{locked.current=false;setBusy(false);setCrossSolving(false);setActiveMove(null)}
   },[notify,resetClock,speed,syncCube,updateHistory]);
   // Dragging a sticker yields a world move. Keyboard/buttons use the camera-relative map.
   // History stores only world moves, so changing the view cannot corrupt undo or redo.
@@ -101,7 +117,7 @@ export function App(){
   const undo=useCallback(()=>{const h=hRef.current;if(h.cursor>0)void run([inverse(h.moves[h.cursor-1])],'undo')},[run]);
   const redo=useCallback(()=>{const h=hRef.current;if(h.cursor<h.moves.length)void run([h.moves[h.cursor]],'redo')},[run]);
   const reset=useCallback(()=>{
-    if(locked.current)return;syncCube(solvedCube());updateHistory([],0);setScrambleMoves([]);resetClock();setError('');notify('Đã đặt lại khối Rubik.');
+    if(locked.current)return;setCrossPlayback(null);syncCube(solvedCube());updateHistory([],0);setScrambleMoves([]);resetClock();setError('');notify('Đã đặt lại khối Rubik.');
   },[notify,resetClock,syncCube,updateHistory]);
   const shuffle=()=>void run(scramble(scrambleCount),'scramble');
   const playFormula=()=>{
@@ -127,6 +143,7 @@ export function App(){
       <nav className="mode-tabs" aria-label="Chế độ">
         <button className={mode==='practice'?'mode-tab active':'mode-tab'} aria-pressed={mode==='practice'} onClick={()=>setMode('practice')}><Box size={16}/>Luyện tập</button>
         <button className={mode==='learn'?'mode-tab active':'mode-tab'} aria-pressed={mode==='learn'} onClick={()=>setMode('learn')}><BookOpen size={16}/>Học ký hiệu</button>
+        <button className={mode==='cfop'?'mode-tab active':'mode-tab'} aria-pressed={mode==='cfop'} onClick={()=>setMode('cfop')}><Crosshair size={16}/>CFOP</button>
       </nav>
       <div className="header-actions">
         <button className="primary" disabled={busy} onClick={shuffle}><Shuffle size={16}/>Xáo trộn</button>
@@ -165,6 +182,7 @@ export function App(){
             </div>
           </section>
           <aside className="control-panel">
+            {mode==='cfop'&&<CrossPanel cube={cube} orientation={orientation} playback={crossPlayback} solving={crossSolving} busy={busy} onSolve={()=>void run([],'cross')}/>}
             {mode==='learn'&&<section className="lesson-card"><div className="panel-kicker"><BookOpen size={15}/> BÀI {lesson+1} / {LESSONS.length}</div><h2>{LESSONS[lesson].title}</h2><p>{LESSONS[lesson].description}</p><div className="lesson-formula">{displayMove(LESSONS[lesson].sequence)}</div><button className="primary lesson-play" disabled={busy} onClick={playLesson}><Play size={15} fill="currentColor"/> Minh họa</button><p className="lesson-tip">{LESSONS[lesson].tip}</p><div className="lesson-nav"><button disabled={lesson===0} aria-label="Bài trước" onClick={()=>setLesson(p=>p-1)}><ChevronLeft size={18}/></button><span>{LESSONS[lesson].subtitle}</span><button disabled={lesson===LESSONS.length-1} aria-label="Bài sau" onClick={()=>setLesson(p=>p+1)}><ChevronRight size={18}/></button></div></section>}
             <div className="panel">
               <div className="panel-tabs"><button className={tab==='turns'?'selected':''} onClick={()=>setTab('turns')}>Thao tác</button><button className={tab==='history'?'selected':''} onClick={()=>setTab('history')}>Lịch sử <span>{history.length}</span></button></div>

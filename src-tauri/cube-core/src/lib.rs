@@ -2,6 +2,9 @@ use serde::{Deserialize, Serialize};
 
 type Vec3 = [i8; 3];
 
+mod cross;
+pub use cross::solve_cross;
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Sticker {
     pub color: char,
@@ -97,7 +100,7 @@ pub fn turn(cube: &[Cubie], movement: &str) -> Result<Vec<Cubie>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    fn solved() -> Vec<Cubie> {
+    pub(super) fn solved() -> Vec<Cubie> {
         let mut cube = Vec::new();
         for x in -1..=1 {
             for y in -1..=1 {
