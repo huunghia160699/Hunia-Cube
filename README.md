@@ -1,1 +1,128 @@
-# Hunia-Cube
+# Hunia Cube — Alpha 0.1.0
+
+Ứng dụng desktop Windows học và luyện Rubik 3×3, chạy ngoại tuyến. Dự án độc lập với Hunia UI.
+
+## Cài môi trường lần đầu (Windows 10/11)
+
+- Node.js 22 LTS trở lên (kèm npm).
+- Git.
+- Rust stable với toolchain **MSVC**: cài từ https://rustup.rs/.
+- Visual Studio 2022 Build Tools: workload **Desktop development with C++**, Windows SDK và MSVC.
+- Microsoft Edge WebView2 Runtime.
+
+Kiểm tra PowerShell:
+
+```powershell
+node --version
+npm --version
+git --version
+rustc --version
+cargo --version
+```
+
+## Chạy dự án
+
+Trong thư mục dự án:
+
+```powershell
+npm run dev
+```
+
+Lệnh tự kiểm tra package-lock và chạy `npm ci` nếu chưa cài hoặc dependency thay đổi, rồi gọi Tauri.
+Tauri tự khởi động Vite, biên dịch Rust và mở cửa sổ desktop.
+Lần chạy đầu có thể tốn vài phút để tải/biên dịch dependencies.
+
+### Cập nhật từ GitHub
+
+Sau khi repository và nhánh `dev` được đưa lên GitHub, clone:
+
+```powershell
+git clone -b dev https://github.com/huunghia160699/Hunia-Cube.git
+cd Hunia-Cube
+npm run dev
+```
+
+Các lần sau:
+
+```powershell
+git pull
+npm run dev
+```
+
+Nếu đang chạy dev, thay đổi frontend được cập nhật qua Vite HMR và Rust được Tauri biên dịch lại.
+Nếu package-lock/Cargo.toml thay đổi, nên dừng dev (Ctrl+C) rồi chạy lại.
+Không phải cơ chế tự cập nhật EXE đã cài.
+
+### Xem giao diện web (không cần Rust)
+
+```powershell
+npm ci
+npm run web:dev
+```
+
+Mở http://127.0.0.1:1420 (chỉ nhằm phát triển/kiểm thử). Bản desktop thực hiện xoay khối bằng engine Rust; bản web dùng engine TypeScript tương đương.
+
+## Alpha 0.1
+
+- Khối 3×3 3D có 26 cubie và 54 ô màu, mô hình tọa độ nguyên.
+- Xoay góc nhìn bằng kéo nền/chuột phải/Shift + kéo, thu phóng cuộn chuột.
+- Kéo ô màu ở viền để xoay lớp ngoài; sáu mặt R L U D F B, xoay 90°, −90°, 180°.
+- Điều chỉnh tốc độ, lịch sử, Undo/Redo/Reset, xáo trộn 10/20/25 lượt.
+- Nhập công thức như `R U R' U'`, chạy theo thứ tự. Giới hạn 200 lượt/lần.
+- Bốn bài học ký hiệu tương tác + minh họa công thức.
+- Bộ đếm lượt, thời gian thực hành, tỷ lệ ô đúng màu; giao diện tiếng Việt sáng/tối.
+- Lưu theme và tốc độ trên thiết bị. Chưa lưu trạng thái khối/lịch sử khi đóng ứng dụng.
+
+### Phím tắt
+
+| Phím | Tác dụng |
+|---|---|
+| R / L / U / D / F / B | Xoay mặt 90° theo ký hiệu chuẩn |
+| Shift + phím mặt | Xoay ngược chiều |
+| Ctrl+Z | Undo |
+| Ctrl+Y hoặc Ctrl+Shift+Z | Redo |
+| ? | Trợ giúp |
+
+Xáo trộn khởi tạo một khối mới và là mốc bắt đầu lịch sử; Undo không quay qua mốc xáo trộn.
+Công thức chạy tuần tự, các thao tác thay đổi khối được khóa trong lúc animation để ngăn trạng thái không đồng bộ.
+
+## Kiểm tra và đóng gói
+
+```powershell
+npm test
+npm run check
+npm run build
+cd src-tauri
+cargo test -p hunia-cube-core --locked
+cargo check --locked
+cd ..
+npm run build:desktop
+```
+
+Bộ cài Windows được tạo tại `src-tauri/target/release/bundle/` (NSIS EXE và MSI).
+GitHub Actions: Fast Check (logic), Frontend Check (TypeScript/build), Backend Check (Rust Windows), Build Installer (thủ công).
+Bản Alpha chưa ký số bộ cài.
+
+## Kiến trúc
+
+- React + TypeScript + Three.js (hình học thật, vật liệu 3D) + CSS.
+- Tauri 2 + Rust; `hunia-cube-core` là engine Rust có thể kiểm thử độc lập Tauri GUI.
+- Engine tạo trạng thái ở hệ tọa độ nguyên với vector pháp tuyến sticker, animation quaternion/rotation tách biệt logic.
+- Browser preview dùng engine TypeScript, cùng quy ước mặt/hướng như Rust.
+- Các tài nguyên hình học được tạo trong ứng dụng, không tải ảnh hay mô hình ngoài.
+
+## Chưa thuộc phạm vi Alpha 0.1
+
+Chương trình giải 3×3 đầy đủ theo Beginner Method, nhập màu Rubik thật, thuật toán tự giải (Kociemba), CFOP, cơ sở dữ liệu thống kê, Rubik 2×2/4×4 và cập nhật tự động EXE.
+
+### Kiểm tra UI tùy chọn
+
+Với Chromium hoặc Chrome có hỗ trợ WebGL và Vite đang chạy, cài tạm `playwright-core` (không cần sửa lockfile):
+
+```powershell
+npm install --no-save --package-lock=false playwright-core
+$env:CHROME_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"
+node tests/ui-smoke.mjs
+```
+
+Script kiểm tra thao tác thực tế trên bản web preview; không thay thế việc kiểm tra WebView2/Tauri trên Windows.

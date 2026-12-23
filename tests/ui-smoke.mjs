@@ -1,0 +1,47 @@
+import { chromium } from 'playwright-core';
+import assert from 'node:assert/strict';
+const browser=await chromium.launch({executablePath:process.env.CHROME_PATH || undefined,headless:true,args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']});
+const page=await browser.newPage({viewport:{width:1280,height:820}});
+const errors=[];page.on('pageerror',e=>errors.push(e.message));
+await page.goto('http://127.0.0.1:1420');
+await page.locator('.cube-canvas canvas').waitFor();
+await page.waitForTimeout(1000);
+
+assert.equal(await page.locator('.error-toast').count(),0);
+await page.getByRole('button',{name:'R',exact:true}).click();
+await page.waitForFunction(()=>document.querySelector('.stats strong').textContent.includes('1 lượt'));
+assert.match(await page.locator('.cube-status').innerText(),/Chưa hoàn thành/);
+await page.getByRole('button',{name:'Hoàn tác',exact:true}).click();
+await page.waitForFunction(()=>document.querySelector('.stats strong').textContent.includes('0 lượt'));
+assert.match(await page.locator('.cube-status').innerText(),/Đã hoàn thành/);
+await page.getByRole('button',{name:'Làm lại',exact:true}).click();
+await page.waitForFunction(()=>document.querySelector('.stats strong').textContent.includes('1 lượt'));
+await page.keyboard.press('Shift+R');
+await page.waitForFunction(()=>document.querySelector('.stats strong').textContent.includes('2 lượt'));
+assert.match(await page.locator('.cube-status').innerText(),/Đã hoàn thành/);
+await page.getByRole('button',{name:'Đặt lại',exact:true}).click();
+await page.getByRole('button',{name:'Xáo trộn',exact:true}).click();
+await page.waitForFunction(()=>document.querySelectorAll('.scramble-sequence span').length===20);
+assert.match(await page.locator('.cube-status').innerText(),/Chưa hoàn thành/);
+assert.equal(await page.locator('.error-toast').count(),0);
+await page.getByRole('button',{name:'Đặt lại',exact:true}).click();
+await page.getByLabel('Công thức',{exact:true}).fill("R U U' R'");
+await page.getByLabel('Chạy công thức').click();
+await page.waitForFunction(()=>document.querySelector('.stats strong').textContent.includes('4 lượt'));
+assert.match(await page.locator('.cube-status').innerText(),/Đã hoàn thành/);
+await page.getByRole('button',{name:'Học ký hiệu'}).click();
+await page.getByRole('button',{name:'Minh họa'}).click();
+await page.waitForFunction(()=>document.querySelector('.stats strong').textContent.includes('10 lượt'));
+await page.getByRole('button',{name:'Luyện tập',exact:true}).click();
+await page.getByRole('button',{name:'Đổi giao diện',exact:true}).click();
+
+await page.getByRole('button',{name:'Đặt lại',exact:true}).click();
+// Drag a sticker near the upper-right edge of the visible cube.
+const box=await page.locator('.cube-canvas').boundingBox();
+await page.mouse.move(box.x+box.width*.57,box.y+box.height*.36);
+await page.mouse.down();await page.mouse.move(box.x+box.width*.57+55,box.y+box.height*.36,{steps:10});await page.mouse.up();
+await page.waitForTimeout(800);
+assert.match(await page.locator('.stats strong').first().innerText(),/1 lượt/);
+assert.equal(errors.length,0,errors.join('\n'));
+console.log('UI smoke test passed: WebGL, turns, undo/redo, keyboard, scramble, formula, lesson, theme; no page errors.');
+await browser.close();

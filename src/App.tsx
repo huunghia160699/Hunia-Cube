@@ -1,0 +1,188 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { RefreshCw, ArrowRight, BookOpen, Box, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clock3, Command, Crosshair, Expand, Gauge, History, Keyboard, Moon, MousePointer2, Play, RotateCcw, RotateCw, Shuffle, Sun, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { CubeView, type CubeHandle } from './cube/CubeView';
+import { correctStickers, FACE_INFO, FACES, inverse, isSolved, parseMoves, scramble, solvedCube, type Cube, type Face, type Move } from './cube/engine';
+import { nextCube } from './cube/backend';
+
+const LESSONS=[
+  {title:'Làm quen với ký hiệu',subtitle:'6 mặt, 18 thao tác',description:'Mỗi chữ cái là tên một mặt. Xoay 90° theo chiều kim đồng hồ khi nhìn trực diện mặt đó.',sequence:"R U F L D B",tip:'Tâm của mỗi mặt luôn nằm ở vị trí tương ứng với màu của mặt.'},
+  {title:'Chiều ngược và xoay đôi',subtitle:"Dấu ' và số 2",description:"Dấu ' là xoay ngược chiều kim đồng hồ. Số 2 là xoay 180°, tương đương hai lần xoay cùng chiều.",sequence:"R R' U2 U2",tip:'R rồi R′ sẽ đưa khối trở về trạng thái trước đó.'},
+  {title:'Bài tập R U R′ U′',subtitle:'Công thức 4 lượt',description:'Hãy quan sát góc trên bên phải. Đây là một chuỗi thao tác thường gặp khi học các công thức Rubik.',sequence:"R U R' U'",tip:'Thử lặp lại chuỗi 6 lần để thấy khối quay về trạng thái ban đầu.'},
+  {title:'Luyện đọc công thức',subtitle:'Phối hợp nhiều mặt',description:'Đọc từ trái sang phải, thực hiện từng ký hiệu liên tiếp. Sử dụng hoàn tác để kiểm tra từng bước.',sequence:"F R U R' U' F'",tip:'Bạn có thể đưa bất kỳ công thức hợp lệ nào vào ô công thức bên dưới.'},
+];
+type Mode='practice'|'learn';
+type TurnKind='normal'|'undo'|'redo'|'scramble';
+type Theme='dark'|'light';
+const displayMove=(m:string)=>m.replaceAll("'","′");
+const colorName:Record<Face,string>={R:'Đỏ',L:'Cam',U:'Trắng',D:'Vàng',F:'Xanh lá',B:'Xanh dương'};
+const getSaved=(key:string,fallback:string)=>{try{return localStorage.getItem(key)??fallback}catch{return fallback}};
+const formatTime=(ms:number)=>{
+  const s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+};
+
+export function App(){
+  const [cube,setCube]=useState<Cube>(solvedCube);
+  const state=useRef(cube);
+  const view=useRef<CubeHandle>(null);
+  const [mode,setMode]=useState<Mode>('practice');
+  const [theme,setTheme]=useState<Theme>(()=>getSaved('hunia-theme','dark')==='light'?'light':'dark');
+  const [speed,setSpeed]=useState(()=>Math.max(1,Math.min(5,Number(getSaved('hunia-speed','3'))||3)));
+  const [busy,setBusy]=useState(false),locked=useRef(false);
+  const [activeMove,setActiveMove]=useState<Move|null>(null);
+  const [history,setHistory]=useState<Move[]>([]);
+  const [cursor,setCursor]=useState(0);
+  const hRef=useRef<{moves:Move[];cursor:number}>({moves:[],cursor:0});
+  const [scrambleMoves,setScrambleMoves]=useState<Move[]>([]);
+  const [formula,setFormula]=useState('');
+  const [notice,setNotice]=useState('');
+  const [error,setError]=useState('');
+  const [help,setHelp]=useState(false);
+  const [lesson,setLesson]=useState(0);
+  const [tab,setTab]=useState<'turns'|'history'>('turns');
+  const [elapsed,setElapsed]=useState(0);
+  const clock=useRef<{start:number|null;elapsed:number}>({start:null,elapsed:0});
+  const noticeTimer=useRef<number|undefined>(undefined);
+  const [scrambleCount,setScrambleCount]=useState(20);
+  const solved=isSolved(cube),accuracy=Math.round(correctStickers(cube)/54*100);
+  const notify=useCallback((message:string)=>{
+    setNotice(message);window.clearTimeout(noticeTimer.current);noticeTimer.current=window.setTimeout(()=>setNotice(''),3000);
+  },[]);
+  useEffect(()=>()=>window.clearTimeout(noticeTimer.current),[]);
+  useEffect(()=>{document.documentElement.dataset.theme=theme;try{localStorage.setItem('hunia-theme',theme)}catch{/* no storage */}},[theme]);
+  useEffect(()=>{try{localStorage.setItem('hunia-speed',String(speed))}catch{/* no storage */}},[speed]);
+  useEffect(()=>{
+    const id=window.setInterval(()=>{const c=clock.current;if(c.start!==null)setElapsed(c.elapsed+performance.now()-c.start)},250);
+    return()=>window.clearInterval(id);
+  },[]);
+  const updateHistory=useCallback((moves:Move[],position:number)=>{
+    hRef.current={moves,cursor:position};setHistory(moves);setCursor(position);
+  },[]);
+  const resetClock=useCallback(()=>{clock.current={start:null,elapsed:0};setElapsed(0)},[]);
+  const syncCube=useCallback((next:Cube)=>{state.current=next;setCube(next);view.current?.setCube(next)},[]);
+  const run=useCallback(async(moves:Move[],kind:TurnKind='normal')=>{
+    if(locked.current||!moves.length||!view.current)return;
+    locked.current=true;setBusy(true);setNotice('');setError('');
+    try{
+      if(kind==='scramble'){
+        syncCube(solvedCube());updateHistory([],0);setScrambleMoves([]);resetClock();
+      }
+      const completed:Move[]=[];
+      if(kind!=='scramble' && clock.current.start===null)clock.current.start=performance.now();
+      for(const m of moves){
+        setActiveMove(m);
+        const next=await nextCube(state.current,m);
+        await view.current.animate(m,next,kind==='scramble'?90:[620,460,310,190,90][speed-1]);
+        state.current=next;setCube(next);
+        const h=hRef.current;
+        if(kind==='normal'){
+          const updated=[...h.moves.slice(0,h.cursor),m];updateHistory(updated,updated.length);
+        }else if(kind==='undo')updateHistory(h.moves,h.cursor-1);
+        else if(kind==='redo')updateHistory(h.moves,h.cursor+1);
+        else {completed.push(m);setScrambleMoves([...completed]);}
+      }
+      if(kind!=='scramble'&&isSolved(state.current)){
+        const c=clock.current;
+        if(c.start!==null){c.elapsed+=performance.now()-c.start;c.start=null;setElapsed(c.elapsed)}
+        notify('Khối Rubik đã hoàn thành!');
+      }
+    }catch(e){setError(String(e));view.current?.setCube(state.current)}
+    finally{locked.current=false;setBusy(false);setActiveMove(null)}
+  },[notify,resetClock,speed,syncCube,updateHistory]);
+  const doMove=useCallback((m:Move)=>void run([m]),[run]);
+  const undo=useCallback(()=>{const h=hRef.current;if(h.cursor>0)void run([inverse(h.moves[h.cursor-1])],'undo')},[run]);
+  const redo=useCallback(()=>{const h=hRef.current;if(h.cursor<h.moves.length)void run([h.moves[h.cursor]],'redo')},[run]);
+  const reset=useCallback(()=>{
+    if(locked.current)return;syncCube(solvedCube());updateHistory([],0);setScrambleMoves([]);resetClock();setError('');notify('Đã đặt lại khối Rubik.');
+  },[notify,resetClock,syncCube,updateHistory]);
+  const shuffle=()=>void run(scramble(scrambleCount),'scramble');
+  const playFormula=()=>{
+    try{void run(parseMoves(formula));}catch(e){notify(e instanceof Error?e.message:String(e))}
+  };
+  const playLesson=()=>void run(parseMoves(LESSONS[lesson].sequence));
+  useEffect(()=>{
+    const handle=(e:KeyboardEvent)=>{
+      if(e.key==='Escape'){setHelp(false);return}
+      if(help||e.repeat||(e.target instanceof HTMLElement&&(e.target.matches('input, textarea, select')||e.target.isContentEditable)))return;
+      if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();if(e.shiftKey)redo();else undo();return}
+      if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo();return}
+      if(e.ctrlKey||e.metaKey||e.altKey)return;
+      const key=e.key.toUpperCase() as Face;
+      if(FACES.includes(key)){ e.preventDefault();doMove((key+(e.shiftKey?"'":'')) as Move); }
+      else if(e.key==='?'){setHelp(true)}
+    };
+    window.addEventListener('keydown',handle);return()=>window.removeEventListener('keydown',handle);
+  },[doMove,help,undo,redo]);
+  return <div className="app">
+    <aside className="sidebar">
+      <div className="brand"><div className="brand-mark"><Box size={24} strokeWidth={2.2}/></div><div><strong>Hunia<span>Cube</span></strong><small>RUBIK STUDIO</small></div></div>
+      <div className="side-label">KHÔNG GIAN</div>
+      <nav>
+        <button className={mode==='practice'?'nav active':'nav'} onClick={()=>setMode('practice')}><Box size={18}/>Luyện tập<ChevronRight size={15} className="nav-arrow"/></button>
+        <button className={mode==='learn'?'nav active':'nav'} onClick={()=>setMode('learn')}><BookOpen size={18}/>Học ký hiệu<ChevronRight size={15} className="nav-arrow"/></button>
+      </nav>
+      <div className="side-label controls-label">THAO TÁC</div>
+      <button className="nav" onClick={()=>setHelp(true)}><Keyboard size={18}/>Phím tắt</button>
+      <button className="nav" onClick={()=>setTheme(t=>t==='dark'?'light':'dark')}>{theme==='dark'?<Sun size={18}/>:<Moon size={18}/>}Giao diện<span className="theme-mode">{theme==='dark'?'Tối':'Sáng'}</span></button>
+      <div className="side-bottom">
+        <div className="mini-cube"><div className="mini-cube-icon"><Box size={21}/></div><div><b>Rubik 3 × 3</b><small>Khối tiêu chuẩn</small></div></div>
+        <div className="version"><span className="online-dot"/>Alpha 0.1.0 <span>DEV</span></div>
+      </div>
+    </aside>
+    <main className="workspace">
+      <header className="topbar">
+        <div className="breadcrumb"><span>Hunia Cube</span><ChevronRight size={15}/><b>{mode==='practice'?'Luyện tập':'Học ký hiệu'}</b></div>
+        <div className="header-actions"><button className="icon-btn" title="Hướng dẫn sử dụng" aria-label="Hướng dẫn sử dụng" onClick={()=>setHelp(true)}><CircleHelp size={19}/></button><span className="header-divider"/><button className="icon-btn" title="Đổi giao diện" aria-label="Đổi giao diện" onClick={()=>setTheme(t=>t==='dark'?'light':'dark')}>{theme==='dark'?<Sun size={19}/>:<Moon size={19}/>}</button></div>
+      </header>
+      <div className="page">
+        <section className="page-heading"><div><div className="eyebrow"><span/> KHÔNG GIAN 3D</div><h1>{mode==='practice'?'Luyện tập tự do':'Làm chủ từng thao tác'}</h1><p>{mode==='practice'?'Xoay, xáo trộn và khám phá khối Rubik của bạn.':'Hiểu các ký hiệu và thực hành công thức trực tiếp trên khối 3D.'}</p></div><button className="primary" disabled={busy} onClick={shuffle}><Shuffle size={17}/> Xáo trộn</button></section>
+        <div className="studio-grid">
+          <section className="studio-left">
+            <div className="stage">
+              <div className="stage-top"><div className="stage-label"><span className="stage-dot"/> RUBIK 3 × 3</div><div className={solved?'cube-status solved':'cube-status'}><span/>{busy?'Đang xoay':solved?'Đã hoàn thành':'Chưa hoàn thành'}</div></div>
+              <div className="stage-glow"/>
+              <CubeView ref={view} cube={cube} onMove={doMove} onHint={notify} onError={setError}/>
+              <div className="stage-tools">
+                <button title="Thu nhỏ" aria-label="Thu nhỏ" onClick={()=>view.current?.zoom(1)}><ZoomOut size={19}/></button>
+                <button title="Phóng to" aria-label="Phóng to" onClick={()=>view.current?.zoom(-1)}><ZoomIn size={19}/></button>
+                <span/>
+                <button title="Đặt lại góc nhìn" aria-label="Đặt lại góc nhìn" onClick={()=>view.current?.resetView()}><Crosshair size={19}/></button>
+              </div>
+              <div className="stage-bottom"><div className="gesture"><MousePointer2 size={14}/> Kéo ô màu: xoay lớp <span>·</span> Kéo nền / chuột phải: xoay góc nhìn</div><div className="current-move">{activeMove?displayMove(activeMove):<Expand size={15}/>}</div></div>
+              {notice&&<div role="status" className="toast">{notice}</div>}
+              {error&&<div role="alert" className="error-toast">{error}<button onClick={()=>setError('')} aria-label="Đóng lỗi"><X size={16}/></button></div>}
+            </div>
+            <div className="transport">
+              <div className="transport-left"><button className="secondary" onClick={undo} disabled={busy||cursor===0} title="Ctrl+Z"><RotateCcw size={17}/><span>Hoàn tác</span></button><button className="secondary" onClick={redo} disabled={busy||cursor===history.length} title="Ctrl+Y"><RotateCw size={17}/><span>Làm lại</span></button><button className="secondary" onClick={reset} disabled={busy}><RefreshCw size={17}/><span>Đặt lại</span></button></div>
+              <label className="speed"><Gauge size={16}/><span>Tốc độ</span><input type="range" min="1" max="5" value={speed} onChange={e=>setSpeed(+e.target.value)} aria-label="Tốc độ xoay"/><b>{['0.5×','0.75×','1×','1.5×','3×'][speed-1]}</b></label>
+            </div>
+            <div className="stats">
+              <div><div className="stat-label"><History size={16}/> Lượt xoay</div><strong>{cursor}<small> lượt</small></strong></div>
+              <div><div className="stat-label"><Clock3 size={16}/> Thời gian</div><strong className="tabular">{formatTime(elapsed)}</strong></div>
+              <div><div className="stat-label"><Crosshair size={16}/> Ô đúng màu</div><strong>{accuracy}<small>%</small></strong><div className="stat-progress"><i style={{width:accuracy+'%'}}/></div></div>
+            </div>
+          </section>
+          <aside className="control-panel">
+            {mode==='learn'&&<section className="lesson-card"><div className="panel-kicker"><BookOpen size={15}/> BÀI {lesson+1} / {LESSONS.length}</div><h2>{LESSONS[lesson].title}</h2><p>{LESSONS[lesson].description}</p><div className="lesson-formula">{displayMove(LESSONS[lesson].sequence)}</div><button className="primary lesson-play" disabled={busy} onClick={playLesson}><Play size={15} fill="currentColor"/> Minh họa</button><p className="lesson-tip">{LESSONS[lesson].tip}</p><div className="lesson-nav"><button disabled={lesson===0} aria-label="Bài trước" onClick={()=>setLesson(p=>p-1)}><ChevronLeft size={18}/></button><span>{LESSONS[lesson].subtitle}</span><button disabled={lesson===LESSONS.length-1} aria-label="Bài sau" onClick={()=>setLesson(p=>p+1)}><ChevronRight size={18}/></button></div></section>}
+            <div className="panel">
+              <div className="panel-tabs"><button className={tab==='turns'?'selected':''} onClick={()=>setTab('turns')}>Thao tác</button><button className={tab==='history'?'selected':''} onClick={()=>setTab('history')}>Lịch sử <span>{history.length}</span></button></div>
+              {tab==='turns'?<div className="turns-panel">
+                <div className="panel-title"><div><h2>Điều khiển các mặt</h2><p>Chọn một mặt và chiều xoay.</p></div></div>
+                <div className="move-grid">
+                  <div className="move-head">Mặt</div><div className="move-head">90°</div><div className="move-head">−90°</div><div className="move-head">180°</div>
+                  {FACES.map(face=><div className="move-row" key={face}><div className="face-label"><i style={{background:FACE_INFO[face].color}}/><div><b>{face}</b><small>{FACE_INFO[face].name}</small></div></div>{['',"'",'2'].map(s=><button key={s} className={activeMove===face+s?'move-btn moving':'move-btn'} disabled={busy} title={colorName[face]+' · '+displayMove(face+s)} onClick={()=>doMove((face+s) as Move)}>{displayMove(face+s)}</button>)}</div>)}
+                </div>
+                <div className="keyboard-note"><Command size={14}/> Phím R L U D F B · Shift để đảo chiều</div>
+              </div>:<div className="history-panel"><div className="panel-title"><div><h2>Lịch sử thao tác</h2><p>{cursor} / {history.length} lượt đã thực hiện</p></div></div>
+              {history.length===0?<div className="empty"><History size={30}/><b>Chưa có lượt xoay</b><span>Thực hiện một thao tác để bắt đầu.</span></div>:<div className="history-list">{history.map((m,i)=><div className={i<cursor?'hist-item':'hist-item inactive'} key={i}><span>{String(i+1).padStart(2,'0')}</span><i style={{background:FACE_INFO[m[0] as Face].color}}/><b>{displayMove(m)}</b>{i===cursor-1&&<span className="history-current">Hiện tại</span>}</div>)}</div>}
+              </div>}
+              <div className="formula-area"><label htmlFor="formula">Công thức</label><div className="formula-input"><input id="formula" value={formula} placeholder="R U R' U'" onChange={e=>setFormula(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')playFormula()}}/><button disabled={busy||!formula.trim()} onClick={playFormula} title="Chạy công thức" aria-label="Chạy công thức"><Play size={17} fill="currentColor"/></button></div><p>Nhập ký hiệu để chạy chuỗi thao tác.</p></div>
+            </div>
+            <div className="scramble-card"><div className="scramble-header"><div><Shuffle size={16}/><b>Chuỗi xáo trộn</b></div><label title="Số lượt xáo trộn"><select value={scrambleCount} onChange={e=>setScrambleCount(+e.target.value)} disabled={busy}><option value={10}>10 lượt</option><option value={20}>20 lượt</option><option value={25}>25 lượt</option></select><ChevronDown size={13}/></label></div>{scrambleMoves.length?<div className="scramble-sequence">{scrambleMoves.map((m,i)=><span key={i}>{displayMove(m)}</span>)}</div>:<p>Chưa xáo trộn. Bắt đầu với một khối mới.</p>}<button className="text-button" disabled={busy} onClick={shuffle}>Tạo chuỗi mới <ArrowRight size={15}/></button></div>
+          </aside>
+        </div>
+        <footer><span>Hunia Cube · Phiên bản Alpha 0.1</span><span>Hoạt động ngoại tuyến</span></footer>
+      </div>
+    </main>
+    {help&&<div className="overlay" onClick={()=>setHelp(false)}><section className="modal" role="dialog" aria-modal="true" aria-label="Hướng dẫn" onClick={e=>e.stopPropagation()}><button className="modal-close icon-btn" onClick={()=>setHelp(false)} aria-label="Đóng"><X size={20}/></button><h2>Điều khiển Rubik</h2><p>Thao tác chính xác hơn với chuột và bàn phím.</p><h3>Chuột</h3><div className="shortcut"><span>Kéo ô màu ở viền khối</span><b>Xoay lớp ngoài</b></div><div className="shortcut"><span>Kéo nền, chuột phải, Shift + kéo</span><b>Xoay góc nhìn</b></div><div className="shortcut"><span>Cuộn chuột</span><b>Phóng / thu</b></div><h3>Bàn phím</h3><div className="shortcut"><span>Xoay mặt 90°</span><kbd>R L U D F B</kbd></div><div className="shortcut"><span>Xoay mặt −90°</span><kbd>Shift + phím mặt</kbd></div><div className="shortcut"><span>Hoàn tác / làm lại</span><kbd>Ctrl+Z / Ctrl+Y</kbd></div><button className="primary modal-done" onClick={()=>setHelp(false)}>Đã hiểu</button></section></div>}
+  </div>
+}
