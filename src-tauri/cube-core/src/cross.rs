@@ -46,10 +46,7 @@ fn normal_index(v: Vec3) -> Option<usize> {
 }
 
 fn pair_index(pairs: &[(usize, usize)], a: usize, b: usize) -> Option<u8> {
-    pairs
-        .iter()
-        .position(|&p| p == (a, b))
-        .map(|i| i as u8)
+    pairs.iter().position(|&p| p == (a, b)).map(|i| i as u8)
 }
 
 fn inverse_index(m: usize) -> u8 {
