@@ -17,7 +17,7 @@ export const FACE_INFO: Record<Face, { axis: Axis; layer: number; color: string;
   R: { axis: 0, layer: 1, color: '#eb414d', name: 'Phải' },
   L: { axis: 0, layer: -1, color: '#ff912f', name: 'Trái' },
   U: { axis: 1, layer: 1, color: '#f5f5ed', name: 'Trên' },
-  D: { axis: 1, layer: -1, color: '#f4d445', name: 'Dưới' },
+  D: { axis: 1, layer: -1, color: '#ffdf00', name: 'Dưới' },
   F: { axis: 2, layer: 1, color: '#29ba77', name: 'Trước' },
   B: { axis: 2, layer: -1, color: '#3679ec', name: 'Sau' },
 };
