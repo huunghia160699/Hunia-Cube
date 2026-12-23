@@ -147,9 +147,21 @@ Công thức được chia theo từng cặp, dấu tím nhận diện hai viên
 Không tuyên bố tối ưu toàn bộ F2L; tìm đường ngắn trong tập trigger và chọn cặp có đường ngắn nhất ở mỗi bước.
 Hỗ trợ tâm đã thay đổi bởi M/E/S và dùng cùng hệ thống hướng dẫn của Cross.
 
+## CFOP — Giai đoạn 3: Full OLL
+
+Sau Cross và F2L, chọn **Tiếp tục OLL**. Nhận dạng 57 trường hợp OLL từ hướng các
+sticker vàng, kể cả góc/cạnh đã hoán vị và các tâm bị thay đổi bởi M/E/S.
+Sơ đồ hiển thị ô vàng và hướng sticker nằm ở mặt bên; nhìn mặt vàng với xanh lá
+ở phía trên, đỏ bên phải để đối chiếu. Chọn **Giải OLL** hoặc **Hướng dẫn từng bước**.
+Công thức giữ nguyên Cross và F2L khi hoàn thành, không nhất thiết giữ nguyên
+chúng trong các lượt trung gian. OLL kết thúc ở 9/9 ô vàng; PLL là bước tiếp theo.
+Bảng chung Rust/TypeScript bao phủ đủ 215 định hướng chưa giải (57 lớp tương đương
+khi xoay tầng cuối). Đối chiếu cách đánh số với [bảng OLL tiêu chuẩn](https://speedcubeshop.com/a/blog/what-is-oll-orientation-of-last-layer). Công thức chuyển về lượt xoay mặt ngoài để phù hợp hệ điều
+khiển hiện tại, không tối ưu số lượt toàn cục.
+
 ## Chưa thuộc phạm vi Alpha 0.1
 
-Chương trình giải 3×3 đầy đủ theo Beginner Method, nhập màu Rubik thật, thuật toán tự giải (Kociemba), OLL/PLL của CFOP, cơ sở dữ liệu thống kê, Rubik 2×2/4×4 và cập nhật tự động EXE.
+Chương trình giải 3×3 đầy đủ theo Beginner Method, nhập màu Rubik thật, thuật toán tự giải (Kociemba), PLL của CFOP, cơ sở dữ liệu thống kê, Rubik 2×2/4×4 và cập nhật tự động EXE.
 
 ### Kiểm tra UI tùy chọn
 

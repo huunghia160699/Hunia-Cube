@@ -6,6 +6,8 @@ mod cross;
 pub use cross::solve_cross;
 mod f2l;
 pub use f2l::{solve_f2l, F2lStep};
+mod oll;
+pub use oll::{solve_oll, OllSolution};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Sticker {

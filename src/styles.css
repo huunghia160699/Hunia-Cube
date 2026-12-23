@@ -207,3 +207,11 @@ h1,h2,h3,p{margin:0}
 .f2l-formula.active{border-color:#19cbe3}
 .f2l-formula-title{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--muted);margin-bottom:5px}
 .f2l-formula-title>svg{margin-left:auto;color:var(--accent)}
+
+.oll-case{display:flex;align-items:center;gap:12px;padding:9px 10px;border:1px solid var(--line);border-radius:10px}
+.oll-case>div:last-child{display:flex;flex-direction:column;gap:4px;min-width:0}
+.oll-case small{font-size:11px;line-height:1.45;color:var(--muted)}
+.oll-diagram{flex:none;display:grid;grid-template-columns:6px repeat(3,19px) 6px;grid-template-rows:6px repeat(3,19px) 6px;gap:2px}
+.oll-cell{background:#535965;border-radius:3px}
+.oll-cell.yellow,.oll-side{background:#facc15;border-radius:2px}
+.oll-focus{font-size:11px;height:27px;padding:4px 7px;align-self:flex-start}

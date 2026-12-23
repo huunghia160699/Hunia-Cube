@@ -20,10 +20,17 @@ async fn solve_f2l(cube: Vec<Cubie>) -> Result<Vec<cube::F2lStep>, String> {
         .map_err(|e| e.to_string())?
 }
 
+#[tauri::command]
+async fn solve_oll(cube: Vec<Cubie>) -> Result<cube::OllSolution, String> {
+    tauri::async_runtime::spawn_blocking(move || cube::solve_oll(&cube))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![turn_cube, solve_cross, solve_f2l])
+        .invoke_handler(tauri::generate_handler![turn_cube, solve_cross, solve_f2l, solve_oll])
         .run(tauri::generate_context!())
         .expect("error while running Hunia Cube");
 }

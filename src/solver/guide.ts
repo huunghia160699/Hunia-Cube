@@ -4,7 +4,8 @@ export interface CrossPlayback {
   moves: Move[];
   completed: number;
   guided?: boolean;
-  stage?: 'cross'|'f2l';
+  stage?: 'cross'|'f2l'|'oll';
+  oll?: {caseId:number;pattern:string};
   segments?: {slot:number;end:number}[];
 }
 

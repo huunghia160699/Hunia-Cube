@@ -2,10 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshCw, BookOpen, Box, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clock3, Crosshair, Gauge, History, Moon, Play, RotateCcw, RotateCw, Shuffle, Sun, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { CubeView, type CubeHandle } from './cube/CubeView';
 import { centerColors, correctStickers, FACE_INFO, isSlice, MOVE_SYMBOLS, SLICE_INFO, inverse, isSolved, parseMoves, scramble, solvedCube, type Cube, type Face, type Move, type MoveSymbol } from './cube/engine';
-import { nextCube, solveCross, solveF2L } from './cube/backend';
+import { nextCube, solveCross, solveF2L, solveOLL } from './cube/backend';
 import { CrossPanel } from './solver/CrossPanel';
 import { advanceGuide, nextGuideMove, previousGuideMove, type CrossPlayback } from './solver/guide';
 import { crossEdges } from './solver/cross';
+import { ollCount } from './solver/oll';
 import { F2L_SLOTS, f2lSlots } from './solver/f2l';
 import { DEFAULT_ORIENTATION, toWorldMove, toViewMove, type ViewOrientation } from './cube/orientation';
 
@@ -17,7 +18,7 @@ const LESSONS=[
   {title:'Xoay ba lớp giữa',subtitle:'M, E, S',description:'M xoay cùng chiều L, E cùng chiều D và S cùng chiều F. Các ô tâm có thể di chuyển.',sequence:"M E S S' E' M'",tip:'Mỗi lớp giữa có thể xoay 90°, ngược 90° hoặc 180°.'},
 ];
 type Mode='practice'|'learn'|'cfop';
-type TurnKind='normal'|'undo'|'redo'|'scramble'|'cross'|'guide-plan'|'guide-step'|'guide-back'|'f2l'|'f2l-guide-plan';
+type TurnKind='normal'|'undo'|'redo'|'scramble'|'cross'|'guide-plan'|'guide-step'|'guide-back'|'f2l'|'f2l-guide-plan'|'oll'|'oll-guide-plan';
 type Theme='dark'|'light';
 const displayMove=(m:string)=>m.replaceAll("'","′");
 const colorName:Record<Face,string>={R:'Đỏ',L:'Cam',U:'Trắng',D:'Vàng',F:'Xanh lá',B:'Xanh dương'};
@@ -34,7 +35,7 @@ export function App(){
   const [theme,setTheme]=useState<Theme>(()=>getSaved('hunia-theme','dark')==='light'?'light':'dark');
   const [speed,setSpeed]=useState(()=>Math.max(1,Math.min(5,Number(getSaved('hunia-speed','3'))||3)));
   const [busy,setBusy]=useState(false),locked=useRef(false);
-  const [cfopStage,setCfopStage]=useState<'cross'|'f2l'>('cross');
+  const [cfopStage,setCfopStage]=useState<'cross'|'f2l'|'oll'>('cross');
   const [crossPlayback,setCrossPlayback]=useState<CrossPlayback|null>(null);
   const guideRef=useRef<CrossPlayback|null>(null);
   const updatePlayback=useCallback((p:CrossPlayback|null)=>{guideRef.current=p;setCrossPlayback(p)},[]);
@@ -87,23 +88,28 @@ export function App(){
       if(!m)return;
       moves=[m];
     }
-    if(!moves.length&&!['cross','guide-plan','f2l','f2l-guide-plan'].includes(kind))return;
+    if(!moves.length&&!['cross','guide-plan','f2l','f2l-guide-plan','oll','oll-guide-plan'].includes(kind))return;
     locked.current=true;setBusy(true);setNotice('');setError('');
     try{
       if(kind!=='guide-step'&&kind!=='guide-back')updatePlayback(null);
-      if(kind==='cross'||kind==='guide-plan'||kind==='f2l'||kind==='f2l-guide-plan'){
+      if(kind==='cross'||kind==='guide-plan'||kind==='f2l'||kind==='f2l-guide-plan'||kind==='oll'||kind==='oll-guide-plan'){
         setCrossSolving(true);
         const f2l=kind==='f2l'||kind==='f2l-guide-plan';
-        const guided=kind==='guide-plan'||kind==='f2l-guide-plan';
+        const oll=kind==='oll'||kind==='oll-guide-plan';
+        const guided=kind==='guide-plan'||kind==='f2l-guide-plan'||kind==='oll-guide-plan';
+        let ollCase:CrossPlayback['oll'];
         let segments:CrossPlayback['segments'];
-        if(f2l){
+        if(oll){
+          const result=await solveOLL(state.current);
+          moves=result.moves;ollCase={caseId:result.caseId,pattern:result.pattern};
+        }else if(f2l){
           const steps=await solveF2L(state.current);
           let end=0;segments=steps.map(p=>({slot:p.slot,end:end+=p.moves.length}));
           moves=steps.flatMap(p=>p.moves);
         }else moves=await solveCross(state.current);
-        updatePlayback({moves,completed:0,guided,stage:f2l?'f2l':'cross',segments});
+        updatePlayback({moves,completed:0,guided,stage:oll?'oll':f2l?'f2l':'cross',segments,oll:ollCase});
         if(guided)return;
-        if(!moves.length){notify(f2l?'F2L đã hoàn thành!':'Cross đã hoàn thành!');return}
+        if(!moves.length){notify(oll?'OLL đã hoàn thành!':f2l?'F2L đã hoàn thành!':'Cross đã hoàn thành!');return}
       }
       if(kind==='scramble'){
         syncCube(solvedCube());updateHistory([],0);setScrambleMoves([]);resetClock();
@@ -116,9 +122,9 @@ export function App(){
         await view.current.animate(m,next,kind==='scramble'?90:kind==='guide-step'||kind==='guide-back'?[1400,1050,800,600,400][speed-1]:[620,460,310,190,90][speed-1]);
         state.current=next;setCube(next);
         const h=hRef.current;
-        if(kind==='normal'||kind==='cross'||kind==='f2l'||kind==='guide-step'){
+        if(kind==='normal'||kind==='cross'||kind==='f2l'||kind==='oll'||kind==='guide-step'){
           const updated=[...h.moves.slice(0,h.cursor),m];updateHistory(updated,updated.length);
-          if((kind==='cross'||kind==='f2l'||kind==='guide-step')&&guideRef.current)updatePlayback(advanceGuide(guideRef.current,1));
+          if((kind==='cross'||kind==='f2l'||kind==='oll'||kind==='guide-step')&&guideRef.current)updatePlayback(advanceGuide(guideRef.current,1));
         }else if(kind==='guide-back'){
           updateHistory(h.moves,h.cursor-1);
           if(guideRef.current)updatePlayback(advanceGuide(guideRef.current,-1));
@@ -126,10 +132,11 @@ export function App(){
         else if(kind==='redo')updateHistory(h.moves,h.cursor+1);
         else {completed.push(m);setScrambleMoves([...completed]);}
       }
-      if(kind==='cross'||kind==='f2l'||(kind==='guide-step'&&guideRef.current?.completed===guideRef.current?.moves.length)){
-        const f2l=guideRef.current?.stage==='f2l';
-        if(!crossEdges(state.current).every(e=>e.solved)||(f2l&&!f2lSlots(state.current).every(s=>s.solved)))throw new Error('Không hoàn thành được '+(f2l?'F2L':'Cross')+'.');
-        notify(f2l?'Đã hoàn thành hai tầng đầu!':'Đã giải đúng 4 cạnh trắng!');
+      if(kind==='cross'||kind==='f2l'||kind==='oll'||(kind==='guide-step'&&guideRef.current?.completed===guideRef.current?.moves.length)){
+        const oll=guideRef.current?.stage==='oll';
+        const f2l=guideRef.current?.stage==='f2l'||oll;
+        if(!crossEdges(state.current).every(e=>e.solved)||(f2l&&!f2lSlots(state.current).every(s=>s.solved))||(oll&&ollCount(state.current)!==9))throw new Error('Không hoàn thành được '+(oll?'OLL':f2l?'F2L':'Cross')+'.');
+        notify(oll?'Đã định hướng toàn bộ mặt vàng!':f2l?'Đã hoàn thành hai tầng đầu!':'Đã giải đúng 4 cạnh trắng!');
       }
       if(kind!=='scramble'&&isSolved(state.current)){
         const c=clock.current;
@@ -219,7 +226,7 @@ export function App(){
             </div>
           </section>
           <aside className="control-panel">
-            {mode==='cfop'&&<CrossPanel cube={cube} orientation={orientation} playback={crossPlayback} solving={crossSolving} busy={busy} stage={cfopStage} onStage={s=>{if(!locked.current){updatePlayback(null);setCfopStage(s)}}} onSolve={()=>void run([],cfopStage==='f2l'?'f2l':'cross')} onGuide={()=>void run([],cfopStage==='f2l'?'f2l-guide-plan':'guide-plan')} onNext={()=>void run([],'guide-step')} onPrevious={()=>void run([],'guide-back')} onCancel={()=>{if(!locked.current)updatePlayback(null)}} onFocus={()=>{if(guideMove)view.current?.focusMove(guideMove)}}/>}
+            {mode==='cfop'&&<CrossPanel cube={cube} orientation={orientation} playback={crossPlayback} solving={crossSolving} busy={busy} stage={cfopStage} onStage={s=>{if(!locked.current){updatePlayback(null);setCfopStage(s)}}} onSolve={()=>void run([],cfopStage==='oll'?'oll':cfopStage==='f2l'?'f2l':'cross')} onGuide={()=>void run([],cfopStage==='oll'?'oll-guide-plan':cfopStage==='f2l'?'f2l-guide-plan':'guide-plan')} onNext={()=>void run([],'guide-step')} onPrevious={()=>void run([],'guide-back')} onCancel={()=>{if(!locked.current)updatePlayback(null)}} onFocus={()=>{if(guideMove)view.current?.focusMove(guideMove)}} onFocusOLL={()=>{const c=centerColors(state.current);const faces=Object.keys(c) as Face[];const yellow=faces.find(f=>c[f]==='D');const green=faces.find(f=>c[f]==='F');if(yellow&&green)view.current?.focusMove(yellow,green)}}/>}
             {mode==='learn'&&<section className="lesson-card"><div className="panel-kicker"><BookOpen size={15}/> BÀI {lesson+1} / {LESSONS.length}</div><h2>{LESSONS[lesson].title}</h2><p>{LESSONS[lesson].description}</p><div className="lesson-formula">{displayMove(LESSONS[lesson].sequence)}</div><button className="primary lesson-play" disabled={busy} onClick={playLesson}><Play size={15} fill="currentColor"/> Minh họa</button><p className="lesson-tip">{LESSONS[lesson].tip}</p><div className="lesson-nav"><button disabled={lesson===0} aria-label="Bài trước" onClick={()=>setLesson(p=>p-1)}><ChevronLeft size={18}/></button><span>{LESSONS[lesson].subtitle}</span><button disabled={lesson===LESSONS.length-1} aria-label="Bài sau" onClick={()=>setLesson(p=>p+1)}><ChevronRight size={18}/></button></div></section>}
             <div className="panel">
               <div className="panel-tabs"><button className={tab==='turns'?'selected':''} onClick={()=>setTab('turns')}>Thao tác</button><button className={tab==='history'?'selected':''} onClick={()=>setTab('history')}>Lịch sử <span>{history.length}</span></button></div>

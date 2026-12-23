@@ -16,3 +16,8 @@ import { solveF2LPreview, type F2LStep } from '../solver/f2l';
 export async function solveF2L(cube:Cube):Promise<F2LStep[]> {
   return isTauri()?invoke<F2LStep[]>('solve_f2l',{cube}):solveF2LPreview(cube);
 }
+
+import { solveOLLPreview, type OLLSolution } from '../solver/oll';
+export async function solveOLL(cube:Cube):Promise<OLLSolution> {
+  return isTauri()?invoke<OLLSolution>('solve_oll',{cube}):solveOLLPreview(cube);
+}

@@ -196,12 +196,12 @@ class CubeScene {
     if(this.pair===pair)return;
     this.pair=pair;this.refreshPair();this.render();
   }
-  focusMove(move:Move){
+  focusMove(move:Move,upFace?:Face){
     if(this.busy)return;
     const {axis,layer}=moveInfo(move);
     if(!layer)return;
     const normal=AXES[axis].clone().multiplyScalar(layer);
-    const up=axis===1?new THREE.Vector3(0,0,-1):new THREE.Vector3(0,1,0);
+    const up=upFace?AXES[moveInfo(upFace).axis].clone().multiplyScalar(moveInfo(upFace).layer):axis===1?new THREE.Vector3(0,0,-1):new THREE.Vector3(0,1,0);
     const right=up.clone().cross(normal).normalize();
     this.camera.position.copy(normal).addScaledVector(up,.22).addScaledVector(right,.25).normalize();
     this.camera.up.copy(up);this.camera.lookAt(0,0,0);
@@ -296,7 +296,7 @@ class CubeScene {
     this.renderer.dispose();el.remove();
   }
 }
-export interface CubeHandle{ animate:(move:Move,next:Cube,ms:number)=>Promise<void>; setCube:(cube:Cube)=>void;resetView:()=>void;zoom:(dir:number)=>void;focusMove:(move:Move)=>void }
+export interface CubeHandle{ animate:(move:Move,next:Cube,ms:number)=>Promise<void>; setCube:(cube:Cube)=>void;resetView:()=>void;zoom:(dir:number)=>void;focusMove:(move:Move,upFace?:Face)=>void }
 interface Props{ cube:Cube; onMove:(move:Move)=>void; onHint:(s:string)=>void; onError:(s:string)=>void; onOrientation:(o:ViewOrientation)=>void; guideMove?:Move; guidePair?:readonly Face[] }
 export const CubeView=forwardRef<CubeHandle,Props>(function CubeView({cube,onMove,onHint,onError,onOrientation,guideMove,guidePair},ref){
   const host=useRef<HTMLDivElement>(null),scene=useRef<CubeScene|null>(null);
@@ -316,7 +316,7 @@ export const CubeView=forwardRef<CubeHandle,Props>(function CubeView({cube,onMov
     setCube:c=>scene.current?.setCube(c),
     resetView:()=>scene.current?.resetView(),
     zoom:dir=>scene.current?.zoom(dir),
-    focusMove:move=>scene.current?.focusMove(move),
+    focusMove:(move,upFace)=>scene.current?.focusMove(move,upFace),
   }),[]);
   return <div ref={host} className="cube-canvas" />;
 });
