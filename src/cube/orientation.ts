@@ -1,4 +1,4 @@
-import { FACE_INFO, FACES, type Face, type Move, type Vec } from './engine';
+import { axisMove, FACE_INFO, FACES, isSlice, moveInfo, SLICE_INFO, type Face, type Move, type MoveSymbol, type Vec } from './engine';
 
 /** Maps the six view-relative faces to the canonical (fixed-color) cube faces. */
 export type ViewOrientation = Readonly<Record<Face, Face>>;
@@ -38,11 +38,17 @@ export function closestOrientation(right:Vec, up:Vec, front:Vec, previous:ViewOr
   return bestScore-score(previous)>0.08?best:previous;
 }
 
-/** Clockwise is always relative to the outside of the chosen face, so suffixes are unchanged. */
+/** Map a view-relative move, including the direction convention of middle slices. */
 export function toWorldMove(move:Move, orientation:ViewOrientation):Move {
-  return (orientation[move[0] as Face]+move.slice(1)) as Move;
+  const symbol=move[0] as MoveSymbol;
+  if(!isSlice(symbol))return (orientation[symbol]+move.slice(1)) as Move;
+  // M follows L, E follows D, S follows F. Rotate this reference face into world space.
+  const reference=orientation[SLICE_INFO[symbol].reference];
+  const info=FACE_INFO[reference];
+  const {quarter}=moveInfo((reference+move.slice(1)) as Move);
+  return axisMove(info.axis,0,quarter)!;
 }
 export function toViewMove(move:Move, orientation:ViewOrientation):Move {
-  const face=FACES.find(f=>orientation[f]===move[0])!;
-  return (face+move.slice(1)) as Move;
+  const inverted=Object.fromEntries(FACES.map(f=>[orientation[f],f])) as ViewOrientation;
+  return toWorldMove(move,inverted);
 }

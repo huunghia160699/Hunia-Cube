@@ -1,12 +1,18 @@
 export type Vec = [number, number, number];
 export type Color = 'R' | 'L' | 'U' | 'D' | 'F' | 'B';
 export type Face = Color;
-export type Move = Face | `${Face}'` | `${Face}2`;
+export type Slice = 'M'|'E'|'S';
+export type MoveSymbol = Face|Slice;
+export type Move = MoveSymbol | `${MoveSymbol}'` | `${MoveSymbol}2`;
 export type Axis = 0 | 1 | 2;
 export interface Sticker { color: Color; normal: Vec }
 export interface Cubie { id: string; pos: Vec; stickers: Sticker[] }
 export type Cube = Cubie[];
 export const FACES: Face[] = ['R','L','U','D','F','B'];
+export const SLICES: Slice[] = ['M','E','S'];
+export const MOVE_SYMBOLS: MoveSymbol[] = [...FACES,...SLICES];
+export const SLICE_INFO: Record<Slice,{axis:Axis;reference:Face;name:string}> = {M:{axis:0,reference:'L',name:'Giữa dọc'},E:{axis:1,reference:'D',name:'Giữa ngang'},S:{axis:2,reference:'F',name:'Giữa sâu'}};
+export const isSlice=(symbol:MoveSymbol):symbol is Slice=>SLICES.includes(symbol as Slice);
 export const FACE_INFO: Record<Face, { axis: Axis; layer: number; color: string; name: string }> = {
   R: { axis: 0, layer: 1, color: '#eb414d', name: 'Phải' },
   L: { axis: 0, layer: -1, color: '#ff912f', name: 'Trái' },
@@ -33,8 +39,10 @@ export function solvedCube(): Cube {
   return cube;
 }
 export function moveInfo(move: Move) {
-  const { axis, layer } = FACE_INFO[move[0] as Face];
-  const quarter = -layer * (move.endsWith("'") ? -1 : move.endsWith('2') ? 2 : 1);
+  const symbol=move[0] as MoveSymbol;
+  const {axis,layer}=isSlice(symbol)?{axis:SLICE_INFO[symbol].axis,layer:0}:FACE_INFO[symbol];
+  const direction=isSlice(symbol)?-FACE_INFO[SLICE_INFO[symbol].reference].layer:-layer;
+  const quarter = direction * (move.endsWith("'") ? -1 : move.endsWith('2') ? 2 : 1);
   return { axis, layer, quarter };
 }
 export function rotateVec(v: Vec, axis: Axis, quarter: number): Vec {
@@ -62,8 +70,8 @@ export function inverse(move: Move): Move {
 export function parseMoves(text: string): Move[] {
   const normalized = text.replace(/[’′]/g, "'").replace(/\s+/g,'').toUpperCase();
   if (!normalized) throw new Error('Hãy nhập ít nhất một công thức.');
-  const moves = normalized.match(/[RLUDFB](?:'|2)?/g);
-  if (!moves || moves.join('')!==normalized) throw new Error("Chỉ dùng R L U D F B, dấu ' hoặc 2.");
+  const moves = normalized.match(/[RLUDFBMES](?:'|2)?/g);
+  if (!moves || moves.join('')!==normalized) throw new Error("Chỉ dùng R L U D F B M E S, dấu ' hoặc 2.");
   if (moves.length>200) throw new Error('Tối đa 200 lượt xoay mỗi công thức.');
   return moves as Move[];
 }
@@ -78,17 +86,30 @@ export function scramble(length=20, rand=Math.random): Move[] {
   }
   return result;
 }
+/** A slice moves centers. Compare sticker colors with the current center of each face. */
+export function centerColors(cube:Cube):Record<Face,Color>{
+  const colors=Object.fromEntries(FACES.map(f=>[f,f])) as Record<Face,Color>;
+  for(const c of cube){
+    if(c.stickers.length!==1)continue;
+    const s=c.stickers[0];
+    const face=FACES.find(f=>s.normal[FACE_INFO[f].axis]===FACE_INFO[f].layer);
+    if(face)colors[face]=s.color;
+  }
+  return colors;
+}
 export function isSolved(cube: Cube): boolean {
-  return cube.every(c=>c.stickers.every(s=> {
-    const {axis,layer}=FACE_INFO[s.color];
-    return s.normal[axis]===layer && c.pos[axis]===layer;
-  }));
+  return correctStickers(cube)===54;
 }
 export function correctStickers(cube: Cube): number {
-  return cube.reduce((n,c)=>n+c.stickers.filter(s=>s.normal[FACE_INFO[s.color].axis]===FACE_INFO[s.color].layer).length,0);
+  const centers=centerColors(cube);
+  return cube.reduce((n,c)=>n+c.stickers.filter(s=>{
+    const face=FACES.find(f=>s.normal[FACE_INFO[f].axis]===FACE_INFO[f].layer);
+    return face!==undefined&&centers[face]===s.color;
+  }).length,0);
 }
 export function axisMove(axis: Axis,layer:number,quarter:number):Move|null{
-  const face=FACES.find(f=>FACE_INFO[f].axis===axis && FACE_INFO[f].layer===layer);
-  if(!face)return null;
-  return (face+(quarter===-layer?'':"'")) as Move;
+  const symbol=layer===0?SLICES.find(s=>SLICE_INFO[s].axis===axis):FACES.find(f=>FACE_INFO[f].axis===axis&&FACE_INFO[f].layer===layer);
+  if(!symbol)return null;
+  if(Math.abs(quarter)===2)return (symbol+'2') as Move;
+  return (symbol+(quarter===moveInfo(symbol).quarter?'':"'")) as Move;
 }

@@ -42,7 +42,15 @@ fn rotate(mut v: Vec3, axis: usize, quarter: i8) -> Vec3 {
 pub fn turn(cube: &[Cubie], movement: &str) -> Result<Vec<Cubie>, String> {
     let mut chars = movement.chars();
     let face = chars.next().ok_or("Missing face")?;
-    let (axis, layer) = face_info(face).ok_or("Invalid face")?;
+    let (axis, layer, direction) = match face {
+        'M' => (0, 0, 1),  // M follows L
+        'E' => (1, 0, 1),  // E follows D
+        'S' => (2, 0, -1), // S follows F
+        f => {
+            let (axis, layer) = face_info(f).ok_or("Invalid face")?;
+            (axis, layer, -layer)
+        }
+    };
     let turns = match chars.next() {
         None => 1,
         Some('\'') => -1,
@@ -70,7 +78,7 @@ pub fn turn(cube: &[Cubie], movement: &str) -> Result<Vec<Cubie>, String> {
     if unique.len() != 26 {
         return Err("Duplicate cubie position".into());
     }
-    let quarter = -layer * turns;
+    let quarter = direction * turns;
     Ok(cube
         .iter()
         .cloned()
@@ -120,7 +128,7 @@ mod tests {
 
     #[test]
     fn four_turns_and_inverse() {
-        for face in ['R', 'L', 'U', 'D', 'F', 'B'] {
+        for face in ['R', 'L', 'U', 'D', 'F', 'B', 'M', 'E', 'S'] {
             let cube = solved();
             let m = face.to_string();
             let mut c = cube.clone();
@@ -140,6 +148,18 @@ mod tests {
     fn standard_clockwise() {
         let c = turn(&solved(), "R").unwrap();
         assert_eq!(c.iter().find(|c| c.id == "1,1,1").unwrap().pos, [1, 1, -1]);
+    }
+    #[test]
+    fn middle_slice_directions() {
+        let cube = solved();
+        for (m, id, pos) in [
+            ("M", "0,1,1", [0, -1, 1]),
+            ("E", "1,0,1", [1, 0, -1]),
+            ("S", "1,1,0", [1, -1, 0]),
+        ] {
+            let c = turn(&cube, m).unwrap();
+            assert_eq!(c.iter().find(|c| c.id == id).unwrap().pos, pos);
+        }
     }
     #[test]
     fn rejects_invalid_moves() {

@@ -66,7 +66,7 @@ Mở http://127.0.0.1:1420 (chỉ nhằm phát triển/kiểm thử). Bản desk
 
 - Khối 3×3 3D có 26 cubie và 54 ô màu, mô hình tọa độ nguyên.
 - Xoay góc nhìn bằng kéo nền/chuột phải/Shift + kéo, thu phóng cuộn chuột.
-- Kéo ô màu ở viền để xoay lớp ngoài; sáu mặt R L U D F B, xoay 90°, −90°, 180°.
+- Kéo ô màu để xoay lớp ngoài hoặc lớp giữa; R L U D F B M E S, xoay 90°, −90°, 180°. M theo L, E theo D, S theo F.
 - Điều chỉnh tốc độ, lịch sử, Undo/Redo/Reset, xáo trộn 10/20/25 lượt.
 - Nhập công thức như `R U R' U'`, chạy theo thứ tự. Giới hạn 200 lượt/lần.
 - Bốn bài học ký hiệu tương tác + minh họa công thức.
@@ -85,7 +85,7 @@ Mở http://127.0.0.1:1420 (chỉ nhằm phát triển/kiểm thử). Bản desk
 
 | Phím | Tác dụng |
 |---|---|
-| R / L / U / D / F / B | Xoay mặt 90° theo ký hiệu chuẩn |
+| R / L / U / D / F / B / M / E / S | Xoay mặt 90° theo ký hiệu chuẩn |
 | Shift + phím mặt | Xoay ngược chiều |
 | Ctrl+Z | Undo |
 | Ctrl+Y hoặc Ctrl+Shift+Z | Redo |

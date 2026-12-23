@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyMoves, FACE_INFO, FACES, inverse, solvedCube, type Face, type Vec, type Move } from './engine';
+import { applyMoves, FACE_INFO, FACES, MOVE_SYMBOLS, inverse, solvedCube, type Face, type Vec, type Move } from './engine';
 import { closestOrientation, DEFAULT_ORIENTATION, toViewMove, toWorldMove, VIEW_ORIENTATIONS } from './orientation';
 
 const v=(f:Face):Vec=>{
@@ -25,6 +25,13 @@ describe('camera-relative cube notation',()=>{
     expect(toWorldMove("R'",o)).toBe("B'");
     expect(toWorldMove('R2',o)).toBe('B2');
   });
+  it('maps slice axes and their signs under a rotated view',()=>{
+    const o=closestOrientation(v('B'),v('U'),v('R'));
+    expect(toWorldMove('M',o)).toBe('S');
+    expect(toWorldMove('E',o)).toBe('E');
+    expect(toWorldMove('S',o)).toBe("M'");
+    expect(toViewMove('S',o)).toBe('M');
+  });
   it('changes the top and front after pitching the cube',()=>{
     const o=closestOrientation(v('R'),v('B'),v('U'));
     expect(toWorldMove('U',o)).toBe('B');
@@ -46,7 +53,7 @@ describe('camera-relative cube notation',()=>{
   it('converts all moves losslessly and retains physical undo regardless of the view',()=>{
     const cube=solvedCube();
     for(const o of VIEW_ORIENTATIONS){
-      for(const face of FACES)for(const suffix of ['',"'","2"]){
+      for(const face of MOVE_SYMBOLS)for(const suffix of ['',"'","2"]){
         const m=(face+suffix) as Move,world=toWorldMove(m,o);
         expect(toViewMove(world,o)).toBe(m);
       }

@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshCw, BookOpen, Box, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clock3, Crosshair, Gauge, History, Moon, Play, RotateCcw, RotateCw, Shuffle, Sun, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { CubeView, type CubeHandle } from './cube/CubeView';
-import { correctStickers, FACE_INFO, FACES, inverse, isSolved, parseMoves, scramble, solvedCube, type Cube, type Face, type Move } from './cube/engine';
+import { centerColors, correctStickers, FACE_INFO, isSlice, MOVE_SYMBOLS, SLICE_INFO, inverse, isSolved, parseMoves, scramble, solvedCube, type Cube, type Face, type Move, type MoveSymbol } from './cube/engine';
 import { nextCube } from './cube/backend';
 import { DEFAULT_ORIENTATION, toWorldMove, toViewMove, type ViewOrientation } from './cube/orientation';
 
 const LESSONS=[
-  {title:'Làm quen với ký hiệu',subtitle:'6 mặt, 18 thao tác',description:'Mỗi chữ cái là tên một mặt. Xoay 90° theo chiều kim đồng hồ khi nhìn trực diện mặt đó.',sequence:"R U F L D B",tip:'Tâm của mỗi mặt luôn nằm ở vị trí tương ứng với màu của mặt.'},
+  {title:'Làm quen với ký hiệu',subtitle:'6 mặt, 18 thao tác',description:'Mỗi chữ cái là tên một mặt. Xoay 90° theo chiều kim đồng hồ khi nhìn trực diện mặt đó.',sequence:"R U F L D B",tip:'Màu của ô tâm xác định màu cần hoàn thành ở mặt đó.'},
   {title:'Chiều ngược và xoay đôi',subtitle:"Dấu ' và số 2",description:"Dấu ' là xoay ngược chiều kim đồng hồ. Số 2 là xoay 180°, tương đương hai lần xoay cùng chiều.",sequence:"R R' U2 U2",tip:'R rồi R′ sẽ đưa khối trở về trạng thái trước đó.'},
   {title:'Bài tập R U R′ U′',subtitle:'Công thức 4 lượt',description:'Hãy quan sát góc trên bên phải. Đây là một chuỗi thao tác thường gặp khi học các công thức Rubik.',sequence:"R U R' U'",tip:'Thử lặp lại chuỗi 6 lần để thấy khối quay về trạng thái ban đầu.'},
   {title:'Luyện đọc công thức',subtitle:'Phối hợp nhiều mặt',description:'Đọc từ trái sang phải, thực hiện từng ký hiệu liên tiếp. Sử dụng hoàn tác để kiểm tra từng bước.',sequence:"F R U R' U' F'",tip:'Bạn có thể đưa bất kỳ công thức hợp lệ nào vào ô công thức bên dưới.'},
+  {title:'Xoay ba lớp giữa',subtitle:'M, E, S',description:'M xoay cùng chiều L, E cùng chiều D và S cùng chiều F. Các ô tâm có thể di chuyển.',sequence:"M E S S' E' M'",tip:'Mỗi lớp giữa có thể xoay 90°, ngược 90° hoặc 180°.'},
 ];
 type Mode='practice'|'learn';
 type TurnKind='normal'|'undo'|'redo'|'scramble';
@@ -47,7 +48,7 @@ export function App(){
   const clock=useRef<{start:number|null;elapsed:number}>({start:null,elapsed:0});
   const noticeTimer=useRef<number|undefined>(undefined);
   const [scrambleCount,setScrambleCount]=useState(20);
-  const solved=isSolved(cube),accuracy=Math.round(correctStickers(cube)/54*100);
+  const solved=isSolved(cube),accuracy=Math.round(correctStickers(cube)/54*100),centers=centerColors(cube);
   const notify=useCallback((message:string)=>{
     setNotice(message);window.clearTimeout(noticeTimer.current);noticeTimer.current=window.setTimeout(()=>setNotice(''),3000);
   },[]);
@@ -114,8 +115,8 @@ export function App(){
       if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();if(e.shiftKey)redo();else undo();return}
       if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo();return}
       if(e.ctrlKey||e.metaKey||e.altKey)return;
-      const key=e.key.toUpperCase() as Face;
-      if(FACES.includes(key)){ e.preventDefault();doMove((key+(e.shiftKey?"'":'')) as Move); }
+      const key=e.key.toUpperCase() as MoveSymbol;
+      if(MOVE_SYMBOLS.includes(key)){ e.preventDefault();doMove((key+(e.shiftKey?"'":'')) as Move); }
       else if(e.key==='?'){setHelp(true)}
     };
     window.addEventListener('keydown',handle);return()=>window.removeEventListener('keydown',handle);
@@ -170,10 +171,22 @@ export function App(){
               {tab==='turns'?<div className="turns-panel">
                 <div className="move-grid">
                   <div className="move-head" title="Ký hiệu luôn theo hướng nhìn hiện tại">Mặt</div><div className="move-head">90°</div><div className="move-head">−90°</div><div className="move-head">180°</div>
-                  {FACES.map(face=><div className="move-row" key={face}><div className="face-label" data-face={face} data-world-face={orientation[face]} title={FACE_INFO[face].name+" · "+colorName[orientation[face]]}><i style={{background:FACE_INFO[orientation[face]].color}}/><div><b>{face}</b><small>{FACE_INFO[face].name}</small></div></div>{['',"'",'2'].map(s=><button key={s} className={activeMove===toWorldMove((face+s) as Move,orientation)?'move-btn moving':'move-btn'} disabled={busy} aria-label={displayMove(face+s)} title={colorName[orientation[face]]+' · '+displayMove(face+s)} onClick={()=>doMove((face+s) as Move)}>{displayMove(face+s)}</button>)}</div>)}
+                  {MOVE_SYMBOLS.map(symbol=>{
+                    const middle=isSlice(symbol);
+                    const world=toWorldMove(symbol,orientation);
+                    const actualColor=middle?null:centers[orientation[symbol as Face]];
+                    const label=middle?SLICE_INFO[symbol].name:FACE_INFO[symbol as Face].name;
+                    const detail=actualColor?colorName[actualColor]:label;
+                    return <div className="move-row" key={symbol}>
+                      <div className="face-label" data-face={symbol} data-world-face={world} title={label+' · '+detail}>
+                        <i className={middle?'slice-marker':''} style={actualColor?{background:FACE_INFO[actualColor].color}:undefined}/><div><b>{symbol}</b><small>{label}</small></div>
+                      </div>
+                      {['',"'","2"].map(s=><button key={s} className={activeMove===toWorldMove((symbol+s) as Move,orientation)?'move-btn moving':'move-btn'} disabled={busy} aria-label={displayMove(symbol+s)} title={detail+' · '+displayMove(symbol+s)} onClick={()=>doMove((symbol+s) as Move)}>{displayMove(symbol+s)}</button>)}
+                    </div>;
+                  })}
                 </div>
               </div>:<div className="history-panel"><div className="history-summary" title="Các ký hiệu được hiển thị theo góc nhìn hiện tại">{cursor} / {history.length} lượt · Theo góc nhìn</div>
-              {history.length===0?<div className="empty"><History size={30}/><b>Chưa có lượt xoay</b><span>Thực hiện một thao tác để bắt đầu.</span></div>:<div className="history-list">{history.map((m,i)=><div className={i<cursor?'hist-item':'hist-item inactive'} key={i}><span>{String(i+1).padStart(2,'0')}</span><i style={{background:FACE_INFO[m[0] as Face].color}}/><b>{displayMove(toViewMove(m,orientation))}</b>{i===cursor-1&&<span className="history-current">Hiện tại</span>}</div>)}</div>}
+              {history.length===0?<div className="empty"><History size={30}/><b>Chưa có lượt xoay</b><span>Thực hiện một thao tác để bắt đầu.</span></div>:<div className="history-list">{history.map((m,i)=><div className={i<cursor?'hist-item':'hist-item inactive'} key={i}><span>{String(i+1).padStart(2,'0')}</span><i className={isSlice(m[0] as MoveSymbol)?'slice-marker':''} style={isSlice(m[0] as MoveSymbol)?undefined:{background:FACE_INFO[centers[m[0] as Face]].color}}/><b>{displayMove(toViewMove(m,orientation))}</b>{i===cursor-1&&<span className="history-current">Hiện tại</span>}</div>)}</div>}
               </div>}
               <div className="formula-area"><label htmlFor="formula">Công thức</label><div className="formula-input"><input id="formula" value={formula} placeholder="R U R' U'" onChange={e=>setFormula(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')playFormula()}}/><button disabled={busy||!formula.trim()} onClick={playFormula} title="Chạy công thức" aria-label="Chạy công thức"><Play size={17} fill="currentColor"/></button></div></div>
             </div>
@@ -181,6 +194,6 @@ export function App(){
           </aside>
         </div>
     </main>
-    {help&&<div className="overlay" onClick={()=>setHelp(false)}><section className="modal" role="dialog" aria-modal="true" aria-label="Hướng dẫn" onClick={e=>e.stopPropagation()}><button className="modal-close icon-btn" onClick={()=>setHelp(false)} aria-label="Đóng"><X size={20}/></button><h2>Điều khiển Rubik</h2><p>R, L, U, D, F, B luôn tương ứng với hướng nhìn hiện tại. Màu mặt tự đổi khi xoay góc nhìn.</p><h3>Chuột</h3><div className="shortcut"><span>Kéo ô màu ở viền khối</span><b>Xoay lớp ngoài</b></div><div className="shortcut"><span>Kéo nền, chuột phải, Shift + kéo</span><b>Xoay góc nhìn</b></div><div className="shortcut"><span>Cuộn chuột</span><b>Phóng / thu</b></div><h3>Bàn phím</h3><div className="shortcut"><span>Xoay mặt 90° theo góc nhìn</span><kbd>R L U D F B</kbd></div><div className="shortcut"><span>Xoay mặt −90°</span><kbd>Shift + phím mặt</kbd></div><div className="shortcut"><span>Hoàn tác / làm lại</span><kbd>Ctrl+Z / Ctrl+Y</kbd></div><button className="primary modal-done" onClick={()=>setHelp(false)}>Đã hiểu</button></section></div>}
+    {help&&<div className="overlay" onClick={()=>setHelp(false)}><section className="modal" role="dialog" aria-modal="true" aria-label="Hướng dẫn" onClick={e=>e.stopPropagation()}><button className="modal-close icon-btn" onClick={()=>setHelp(false)} aria-label="Đóng"><X size={20}/></button><h2>Điều khiển Rubik</h2><p>R, L, U, D, F, B, M, E, S luôn tương ứng với hướng nhìn hiện tại. Màu mặt tự đổi khi xoay góc nhìn.</p><h3>Chuột</h3><div className="shortcut"><span>Kéo ô màu trên khối</span><b>Xoay lớp tương ứng</b></div><div className="shortcut"><span>Kéo nền, chuột phải, Shift + kéo</span><b>Xoay góc nhìn</b></div><div className="shortcut"><span>Cuộn chuột</span><b>Phóng / thu</b></div><h3>Bàn phím</h3><div className="shortcut"><span>Xoay mặt 90° theo góc nhìn</span><kbd>R L U D F B M E S</kbd></div><div className="shortcut"><span>Xoay mặt −90°</span><kbd>Shift + phím mặt</kbd></div><div className="shortcut"><span>Hoàn tác / làm lại</span><kbd>Ctrl+Z / Ctrl+Y</kbd></div><button className="primary modal-done" onClick={()=>setHelp(false)}>Đã hiểu</button></section></div>}
   </div>
 }

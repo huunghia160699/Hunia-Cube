@@ -175,7 +175,7 @@ class CubeScene {
       const layer=d.hit.cubie.pos[axis],q=Math.sign(axisVector.getComponent(axis));
       const move=axisMove(axis,layer,q);
       if(move)this.onMove(move);
-      else this.onHint('Kéo một ô ở viền để xoay lớp ngoài.');
+      else this.onHint('Kéo theo hàng hoặc cột để xoay lớp.');
     }else{
       const yaw=-(e.clientX-d.lastX)*.008,pitch=-(e.clientY-d.lastY)*.008;
       this.rotation.multiply(new THREE.Quaternion().setFromAxisAngle(AXES[1],yaw));
