@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { RefreshCw, ArrowRight, BookOpen, Box, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clock3, Command, Crosshair, Expand, Gauge, History, Keyboard, Moon, MousePointer2, Play, RotateCcw, RotateCw, Shuffle, Sun, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { RefreshCw, BookOpen, Box, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clock3, Crosshair, Gauge, History, Moon, Play, RotateCcw, RotateCw, Shuffle, Sun, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { CubeView, type CubeHandle } from './cube/CubeView';
 import { correctStickers, FACE_INFO, FACES, inverse, isSolved, parseMoves, scramble, solvedCube, type Cube, type Face, type Move } from './cube/engine';
 import { nextCube } from './cube/backend';
@@ -113,32 +113,31 @@ export function App(){
     window.addEventListener('keydown',handle);return()=>window.removeEventListener('keydown',handle);
   },[doMove,help,undo,redo]);
   return <div className="app">
-    <aside className="sidebar">
-      <div className="brand"><div className="brand-mark"><Box size={24} strokeWidth={2.2}/></div><div><strong>Hunia<span>Cube</span></strong><small>RUBIK STUDIO</small></div></div>
-      <div className="side-label">KHÔNG GIAN</div>
-      <nav>
-        <button className={mode==='practice'?'nav active':'nav'} onClick={()=>setMode('practice')}><Box size={18}/>Luyện tập<ChevronRight size={15} className="nav-arrow"/></button>
-        <button className={mode==='learn'?'nav active':'nav'} onClick={()=>setMode('learn')}><BookOpen size={18}/>Học ký hiệu<ChevronRight size={15} className="nav-arrow"/></button>
+    <header className="topbar">
+      <div className="brand" title="Hunia Cube · Alpha 0.1.0"><div className="brand-mark"><Box size={20} strokeWidth={2.2}/></div><strong>Hunia<span>Cube</span></strong></div>
+      <nav className="mode-tabs" aria-label="Chế độ">
+        <button className={mode==='practice'?'mode-tab active':'mode-tab'} aria-pressed={mode==='practice'} onClick={()=>setMode('practice')}><Box size={16}/>Luyện tập</button>
+        <button className={mode==='learn'?'mode-tab active':'mode-tab'} aria-pressed={mode==='learn'} onClick={()=>setMode('learn')}><BookOpen size={16}/>Học ký hiệu</button>
       </nav>
-      <div className="side-label controls-label">THAO TÁC</div>
-      <button className="nav" onClick={()=>setHelp(true)}><Keyboard size={18}/>Phím tắt</button>
-      <button className="nav" onClick={()=>setTheme(t=>t==='dark'?'light':'dark')}>{theme==='dark'?<Sun size={18}/>:<Moon size={18}/>}Giao diện<span className="theme-mode">{theme==='dark'?'Tối':'Sáng'}</span></button>
-      <div className="side-bottom">
-        <div className="mini-cube"><div className="mini-cube-icon"><Box size={21}/></div><div><b>Rubik 3 × 3</b><small>Khối tiêu chuẩn</small></div></div>
-        <div className="version"><span className="online-dot"/>Alpha 0.1.0 <span>DEV</span></div>
+      <div className="header-actions">
+        <button className="primary" disabled={busy} onClick={shuffle}><Shuffle size={16}/>Xáo trộn</button>
+        <span className="header-divider"/>
+        <button className="icon-btn" title="Hướng dẫn và phím tắt" aria-label="Hướng dẫn sử dụng" onClick={()=>setHelp(true)}><CircleHelp size={19}/></button>
+        <button className="icon-btn" title="Đổi giao diện" aria-label="Đổi giao diện" onClick={()=>setTheme(t=>t==='dark'?'light':'dark')}>{theme==='dark'?<Sun size={19}/>:<Moon size={19}/>}</button>
       </div>
-    </aside>
+    </header>
     <main className="workspace">
-      <header className="topbar">
-        <div className="breadcrumb"><span>Hunia Cube</span><ChevronRight size={15}/><b>{mode==='practice'?'Luyện tập':'Học ký hiệu'}</b></div>
-        <div className="header-actions"><button className="icon-btn" title="Hướng dẫn sử dụng" aria-label="Hướng dẫn sử dụng" onClick={()=>setHelp(true)}><CircleHelp size={19}/></button><span className="header-divider"/><button className="icon-btn" title="Đổi giao diện" aria-label="Đổi giao diện" onClick={()=>setTheme(t=>t==='dark'?'light':'dark')}>{theme==='dark'?<Sun size={19}/>:<Moon size={19}/>}</button></div>
-      </header>
-      <div className="page">
-        <section className="page-heading"><div><div className="eyebrow"><span/> KHÔNG GIAN 3D</div><h1>{mode==='practice'?'Luyện tập tự do':'Làm chủ từng thao tác'}</h1><p>{mode==='practice'?'Xoay, xáo trộn và khám phá khối Rubik của bạn.':'Hiểu các ký hiệu và thực hành công thức trực tiếp trên khối 3D.'}</p></div><button className="primary" disabled={busy} onClick={shuffle}><Shuffle size={17}/> Xáo trộn</button></section>
         <div className="studio-grid">
           <section className="studio-left">
             <div className="stage">
-              <div className="stage-top"><div className="stage-label"><span className="stage-dot"/> RUBIK 3 × 3</div><div className={solved?'cube-status solved':'cube-status'}><span/>{busy?'Đang xoay':solved?'Đã hoàn thành':'Chưa hoàn thành'}</div></div>
+              <div className="stage-top">
+                <div className={solved&&!busy?'cube-status solved':'cube-status'}><span/>{busy?'Đang xoay':solved?'Đã hoàn thành':'Chưa hoàn thành'}</div>
+                <div className="stats">
+                  <div title="Số lượt xoay"><History size={15}/><strong>{cursor}<small> lượt</small></strong></div>
+                  <div title="Thời gian"><Clock3 size={15}/><strong className="tabular">{formatTime(elapsed)}</strong></div>
+                  <div title="Tỷ lệ ô đúng màu"><Crosshair size={15}/><strong>{accuracy}<small>%</small></strong></div>
+                </div>
+              </div>
               <div className="stage-glow"/>
               <CubeView ref={view} cube={cube} onMove={doMove} onHint={notify} onError={setError}/>
               <div className="stage-tools">
@@ -147,7 +146,7 @@ export function App(){
                 <span/>
                 <button title="Đặt lại góc nhìn" aria-label="Đặt lại góc nhìn" onClick={()=>view.current?.resetView()}><Crosshair size={19}/></button>
               </div>
-              <div className="stage-bottom"><div className="gesture"><MousePointer2 size={14}/> Kéo ô màu: xoay lớp <span>·</span> Kéo nền / chuột phải: xoay góc nhìn</div><div className="current-move">{activeMove?displayMove(activeMove):<Expand size={15}/>}</div></div>
+              {activeMove&&<div className="stage-bottom"><div className="current-move">{displayMove(activeMove)}</div></div>}
               {notice&&<div role="status" className="toast">{notice}</div>}
               {error&&<div role="alert" className="error-toast">{error}<button onClick={()=>setError('')} aria-label="Đóng lỗi"><X size={16}/></button></div>}
             </div>
@@ -155,33 +154,24 @@ export function App(){
               <div className="transport-left"><button className="secondary" onClick={undo} disabled={busy||cursor===0} title="Ctrl+Z"><RotateCcw size={17}/><span>Hoàn tác</span></button><button className="secondary" onClick={redo} disabled={busy||cursor===history.length} title="Ctrl+Y"><RotateCw size={17}/><span>Làm lại</span></button><button className="secondary" onClick={reset} disabled={busy}><RefreshCw size={17}/><span>Đặt lại</span></button></div>
               <label className="speed"><Gauge size={16}/><span>Tốc độ</span><input type="range" min="1" max="5" value={speed} onChange={e=>setSpeed(+e.target.value)} aria-label="Tốc độ xoay"/><b>{['0.5×','0.75×','1×','1.5×','3×'][speed-1]}</b></label>
             </div>
-            <div className="stats">
-              <div><div className="stat-label"><History size={16}/> Lượt xoay</div><strong>{cursor}<small> lượt</small></strong></div>
-              <div><div className="stat-label"><Clock3 size={16}/> Thời gian</div><strong className="tabular">{formatTime(elapsed)}</strong></div>
-              <div><div className="stat-label"><Crosshair size={16}/> Ô đúng màu</div><strong>{accuracy}<small>%</small></strong><div className="stat-progress"><i style={{width:accuracy+'%'}}/></div></div>
-            </div>
           </section>
           <aside className="control-panel">
             {mode==='learn'&&<section className="lesson-card"><div className="panel-kicker"><BookOpen size={15}/> BÀI {lesson+1} / {LESSONS.length}</div><h2>{LESSONS[lesson].title}</h2><p>{LESSONS[lesson].description}</p><div className="lesson-formula">{displayMove(LESSONS[lesson].sequence)}</div><button className="primary lesson-play" disabled={busy} onClick={playLesson}><Play size={15} fill="currentColor"/> Minh họa</button><p className="lesson-tip">{LESSONS[lesson].tip}</p><div className="lesson-nav"><button disabled={lesson===0} aria-label="Bài trước" onClick={()=>setLesson(p=>p-1)}><ChevronLeft size={18}/></button><span>{LESSONS[lesson].subtitle}</span><button disabled={lesson===LESSONS.length-1} aria-label="Bài sau" onClick={()=>setLesson(p=>p+1)}><ChevronRight size={18}/></button></div></section>}
             <div className="panel">
               <div className="panel-tabs"><button className={tab==='turns'?'selected':''} onClick={()=>setTab('turns')}>Thao tác</button><button className={tab==='history'?'selected':''} onClick={()=>setTab('history')}>Lịch sử <span>{history.length}</span></button></div>
               {tab==='turns'?<div className="turns-panel">
-                <div className="panel-title"><div><h2>Điều khiển các mặt</h2><p>Chọn một mặt và chiều xoay.</p></div></div>
                 <div className="move-grid">
                   <div className="move-head">Mặt</div><div className="move-head">90°</div><div className="move-head">−90°</div><div className="move-head">180°</div>
                   {FACES.map(face=><div className="move-row" key={face}><div className="face-label"><i style={{background:FACE_INFO[face].color}}/><div><b>{face}</b><small>{FACE_INFO[face].name}</small></div></div>{['',"'",'2'].map(s=><button key={s} className={activeMove===face+s?'move-btn moving':'move-btn'} disabled={busy} title={colorName[face]+' · '+displayMove(face+s)} onClick={()=>doMove((face+s) as Move)}>{displayMove(face+s)}</button>)}</div>)}
                 </div>
-                <div className="keyboard-note"><Command size={14}/> Phím R L U D F B · Shift để đảo chiều</div>
-              </div>:<div className="history-panel"><div className="panel-title"><div><h2>Lịch sử thao tác</h2><p>{cursor} / {history.length} lượt đã thực hiện</p></div></div>
+              </div>:<div className="history-panel"><div className="history-summary">{cursor} / {history.length} lượt</div>
               {history.length===0?<div className="empty"><History size={30}/><b>Chưa có lượt xoay</b><span>Thực hiện một thao tác để bắt đầu.</span></div>:<div className="history-list">{history.map((m,i)=><div className={i<cursor?'hist-item':'hist-item inactive'} key={i}><span>{String(i+1).padStart(2,'0')}</span><i style={{background:FACE_INFO[m[0] as Face].color}}/><b>{displayMove(m)}</b>{i===cursor-1&&<span className="history-current">Hiện tại</span>}</div>)}</div>}
               </div>}
-              <div className="formula-area"><label htmlFor="formula">Công thức</label><div className="formula-input"><input id="formula" value={formula} placeholder="R U R' U'" onChange={e=>setFormula(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')playFormula()}}/><button disabled={busy||!formula.trim()} onClick={playFormula} title="Chạy công thức" aria-label="Chạy công thức"><Play size={17} fill="currentColor"/></button></div><p>Nhập ký hiệu để chạy chuỗi thao tác.</p></div>
+              <div className="formula-area"><label htmlFor="formula">Công thức</label><div className="formula-input"><input id="formula" value={formula} placeholder="R U R' U'" onChange={e=>setFormula(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')playFormula()}}/><button disabled={busy||!formula.trim()} onClick={playFormula} title="Chạy công thức" aria-label="Chạy công thức"><Play size={17} fill="currentColor"/></button></div></div>
             </div>
-            <div className="scramble-card"><div className="scramble-header"><div><Shuffle size={16}/><b>Chuỗi xáo trộn</b></div><label title="Số lượt xáo trộn"><select value={scrambleCount} onChange={e=>setScrambleCount(+e.target.value)} disabled={busy}><option value={10}>10 lượt</option><option value={20}>20 lượt</option><option value={25}>25 lượt</option></select><ChevronDown size={13}/></label></div>{scrambleMoves.length?<div className="scramble-sequence">{scrambleMoves.map((m,i)=><span key={i}>{displayMove(m)}</span>)}</div>:<p>Chưa xáo trộn. Bắt đầu với một khối mới.</p>}<button className="text-button" disabled={busy} onClick={shuffle}>Tạo chuỗi mới <ArrowRight size={15}/></button></div>
+            <div className="scramble-card"><div className="scramble-header"><div><Shuffle size={16}/><b>Chuỗi xáo trộn</b></div><label title="Số lượt xáo trộn"><select value={scrambleCount} onChange={e=>setScrambleCount(+e.target.value)} disabled={busy}><option value={10}>10 lượt</option><option value={20}>20 lượt</option><option value={25}>25 lượt</option></select><ChevronDown size={13}/></label></div>{scrambleMoves.length?<div className="scramble-sequence">{scrambleMoves.map((m,i)=><span key={i}>{displayMove(m)}</span>)}</div>:<p>Chưa xáo trộn.</p>}</div>
           </aside>
         </div>
-        <footer><span>Hunia Cube · Phiên bản Alpha 0.1</span><span>Hoạt động ngoại tuyến</span></footer>
-      </div>
     </main>
     {help&&<div className="overlay" onClick={()=>setHelp(false)}><section className="modal" role="dialog" aria-modal="true" aria-label="Hướng dẫn" onClick={e=>e.stopPropagation()}><button className="modal-close icon-btn" onClick={()=>setHelp(false)} aria-label="Đóng"><X size={20}/></button><h2>Điều khiển Rubik</h2><p>Thao tác chính xác hơn với chuột và bàn phím.</p><h3>Chuột</h3><div className="shortcut"><span>Kéo ô màu ở viền khối</span><b>Xoay lớp ngoài</b></div><div className="shortcut"><span>Kéo nền, chuột phải, Shift + kéo</span><b>Xoay góc nhìn</b></div><div className="shortcut"><span>Cuộn chuột</span><b>Phóng / thu</b></div><h3>Bàn phím</h3><div className="shortcut"><span>Xoay mặt 90°</span><kbd>R L U D F B</kbd></div><div className="shortcut"><span>Xoay mặt −90°</span><kbd>Shift + phím mặt</kbd></div><div className="shortcut"><span>Hoàn tác / làm lại</span><kbd>Ctrl+Z / Ctrl+Y</kbd></div><button className="primary modal-done" onClick={()=>setHelp(false)}>Đã hiểu</button></section></div>}
   </div>

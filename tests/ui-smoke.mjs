@@ -8,6 +8,16 @@ await page.locator('.cube-canvas canvas').waitFor();
 await page.waitForTimeout(1000);
 
 assert.equal(await page.locator('.error-toast').count(),0);
+// Compact studio layout: prioritize the 3D viewport at both desktop window sizes.
+const stage=await page.locator('.stage').boundingBox();
+assert(stage && stage.width>=880 && stage.height>=650, JSON.stringify(stage));
+await page.setViewportSize({width:960,height:640});
+await page.waitForTimeout(400);
+const smallStage=await page.locator('.stage').boundingBox();
+assert(smallStage && smallStage.width>=580 && smallStage.height>=470, JSON.stringify(smallStage));
+assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth && document.documentElement.scrollHeight<=window.innerHeight));
+await page.setViewportSize({width:1280,height:820});
+await page.waitForTimeout(400);
 await page.getByRole('button',{name:'R',exact:true}).click();
 await page.waitForFunction(()=>document.querySelector('.stats strong').textContent.includes('1 lượt'));
 assert.match(await page.locator('.cube-status').innerText(),/Chưa hoàn thành/);
