@@ -8,6 +8,12 @@ mod f2l;
 pub use f2l::{solve_f2l, F2lStep};
 mod oll;
 pub use oll::{solve_oll, OllSolution};
+mod last_layer;
+pub use last_layer::AlgorithmOption;
+mod pll;
+pub use pll::{solve_pll, PllSolution};
+mod full;
+pub use full::{solve_all, FullStage};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Sticker {

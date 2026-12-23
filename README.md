@@ -159,9 +159,19 @@ Bảng chung Rust/TypeScript bao phủ đủ 215 định hướng chưa giải (
 khi xoay tầng cuối). Đối chiếu cách đánh số với [bảng OLL tiêu chuẩn](https://speedcubeshop.com/a/blog/what-is-oll-orientation-of-last-layer). Công thức chuyển về lượt xoay mặt ngoài để phù hợp hệ điều
 khiển hiện tại, không tối ưu số lượt toàn cục.
 
+## CFOP — Giai đoạn 4: Full PLL và Solve All
+
+- PLL nhận diện đủ 21 trường hợp hoán vị tầng cuối, cộng các trạng thái chỉ cần AUF. Sơ đồ 12 ô bên được chiếu theo tâm hiện tại.
+- Sau OLL, chọn **Tiếp tục PLL**, sau đó chọn công thức, **Giải PLL** hoặc **Hướng dẫn từng bước**.
+- Thư viện gồm 206 biến thể OLL / 82 biến thể PLL. Bộ giải so khớp cả bốn góc căn chỉnh, kiểm tra AUF cuối và sắp xếp theo tổng số lượt xoay mặt ngoài thực tế (HTM). Lựa chọn tự động là ngắn nhất trong thư viện, không tuyên bố tối ưu toàn cục.
+- Có thể chọn biến thể và lưu yêu thích từng trường hợp trên máy. Công thức gốc dùng quy ước vàng trên, xanh dương trước, đỏ phải sau căn chỉnh; công thức chạy hiển thị theo camera hiện tại, chuyển đổi về mặt ngoài để dễ học và giữ tâm.
+- Ô nhập công thức nhận cả chữ thường r/l/u/d/f/b, Rw/Lw/Uw/Dw/Fw/Bw, M/E/S và x/y/z. Wide move và rotation được tách thành 2 hoặc 3 lượt lớp đồng trục; trạng thái cuối tương đương, hoạt ảnh/lịch sử tính từng lớp.
+- **Giải toàn bộ CFOP** tự lập kế hoạch từ trạng thái hiện tại, lần lượt Cross → F2L → OLL → PLL, hiển thị số lượt từng giai đoạn và dừng khi khối hoàn chỉnh. Không đảo lịch sử.
+- Các mẫu và công thức được kiểm chứng bằng engine, bao phủ 215 hướng OLL chưa giải và 288 hoán vị PLL (gồm 4 AUF). Tham khảo cách đánh số và thuật toán chuẩn: [PLL](https://speedcubingworld.com/algorithms/pll), [OLL](https://speedcubingworld.com/algorithms/oll), [CubeDojang](https://cubedojang.com/pdf/en/pll.pdf).
+
 ## Chưa thuộc phạm vi Alpha 0.1
 
-Chương trình giải 3×3 đầy đủ theo Beginner Method, nhập màu Rubik thật, thuật toán tự giải (Kociemba), PLL của CFOP, cơ sở dữ liệu thống kê, Rubik 2×2/4×4 và cập nhật tự động EXE.
+Chương trình giải 3×3 đầy đủ theo Beginner Method, nhập màu Rubik thật, thuật toán tự giải (Kociemba), cơ sở dữ liệu thống kê, Rubik 2×2/4×4 và cập nhật tự động EXE.
 
 ### Kiểm tra UI tùy chọn
 

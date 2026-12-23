@@ -27,6 +27,20 @@ async fn solve_oll(cube: Vec<Cubie>) -> Result<cube::OllSolution, String> {
         .map_err(|e| e.to_string())?
 }
 
+#[tauri::command]
+async fn solve_pll(cube: Vec<Cubie>) -> Result<cube::PllSolution, String> {
+    tauri::async_runtime::spawn_blocking(move || cube::solve_pll(&cube))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn solve_all(cube: Vec<Cubie>) -> Result<Vec<cube::FullStage>, String> {
+    tauri::async_runtime::spawn_blocking(move || cube::solve_all(&cube))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -34,7 +48,9 @@ pub fn run() {
             turn_cube,
             solve_cross,
             solve_f2l,
-            solve_oll
+            solve_oll,
+            solve_pll,
+            solve_all
         ])
         .run(tauri::generate_context!())
         .expect("error while running Hunia Cube");

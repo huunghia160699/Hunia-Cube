@@ -1,0 +1,206 @@
+1|LFRLDRLBR|R D2 R2 B R B' D2 R' B R B'|R U2 R2 F R F' U2 R' F R F'
+1|LFRLDRLBR|R D F' R F R2 D' R' B R B'|y F U R' F R F2 U' F' L F L'
+1|LFRLDRLBR|L' D2 L2 B' L' B D2 L B' L' B|
+2|LFFLDRLBB|B R D R' D' B' F D L D' L' F'|F R U R' U' F' f R U R' U' f'
+2|FFFLDRLBR|L B L' D2 R D2 R' D2 L B' L'|r U r' U2 R U2 R' U2 r U' r'
+2|FFRLDRBBR|B' L' D' L D B F' D' R' D R F|
+3|FFRLDRLBD|F D L D' L' F' D' B R D R' D' B'|
+3|FFRLDRDBB|R L' R F R' F L D2 L' F R' L|M R U R' U r U2 r' U M'
+3|FFRLDRDBB|R D F D' F' R' D' L B D B' D' L'|y' f R U R' U' f' U' F R U R' U' F'
+4|LFDLDRBBR|F D L D' L' F' D B R D R' D' B'|
+4|LFFLDRBBD|R L' F' L D2 L' F' R F' R2 L|M U' r U2 r' U' R U' R' M'
+4|LFFLDRBBD|B' L2 B2 D2 B' L' B D2 B2 L2 B|y' R' F2 R2 U2 R' F' R U2 R2 F2 R
+4|LFFLDRBBD|R D F D' F' R' D L B D B' D' L'|y' f R U R' U' f' U F R U R' U' F'
+5|FFRLDDLDD|L' F2 R F R' F L|y2 R' F2 r U r' F R
+5|DDRDDRLBB|R' B2 L B L' B R|
+5|DDRDDRLBB|L' D L D2 R' B R D R' B' R|
+6|LDDLDDBBR|L B2 R' B' R B' L'|r U2 R' U' R U' r'
+6|LDDLDDBBR|R D' R' D2 L B' L' D' L B L'|R U' R' U2 r U' r' U' r U r'
+6|LFFDDRDDR|R F2 L' F' L F' R'|
+7|FDRDDRDBB|L B R' B R B2 L'|y2 l U L' U L U2 l'
+7|FDRDDRDBB|L' D2 L D2 L B' L' B|r' F2 r U2 L F' L' F
+7|FFDLDDLDB|R F L' F L F2 R'|
+8|DFFDDRBDR|L' F' R F' R' F2 L|
+8|LDFLDDBBD|R' B' L B' L' B2 R|R' F' r U' r' F2 R
+8|LDFLDDBBD|R D2 R' D2 R' B R B'|
+9|LDFDDRBBD|R D R' D' R' B R2 D R' D' B'|
+9|LFDDDRBDR|F D F' D' F' R F2 D F' D' R'|y R U R' U' R' F R2 U R' U' F'
+9|LFDDDRBDR|R L' R F2 R' F' R F' R' F' R' L|M R U2 R' U' R U' R' U' M'
+9|LFDDDRBDR|F' D' F R F' R' D R F R'|y R' U' R y r U' r' U r U r'
+10|FFDDDRLDB|R D R' D R' B R B' R D2 R'|R U R' U R' F R F' R U2 R'
+10|FFDDDRLDB|R D R' F' R F D' F' R' F|R U R' y R' F R U' R' F' R
+10|FFDDDRLDB|R' D' R D R F' R2 D' R D F|y2 L' U' L U L F' L2 U' L U F
+11|FFRLDDDDB|L' R2 F R' F R F2 R' F R' L|r' R2 U R' U R U2 R' U M'
+11|FFRLDDDDB|R L' R F R' F R F2 R' F R' L|M R U R' U R U2 R' U M'
+11|FFRLDDDDB|R F L' F L' U L U' L F2 R'|y2 r U R' U R' F R F' R U2 r'
+12|DDFLDDBBR|L R2 B' R B' R' B2 R B' R L'|
+12|LFDLDDBDR|B' F B' L' B L' B' L2 B L' B F'|y' M' R' U' R U' R' U2 R U' M
+12|LFDLDDBDR|B R D R' D' B' D B R D R' D' B'|F R U R' U' F' U F R U R' U' F'
+12|LFDLDDBDR|F B2 L' B L' B' L2 B L' F' B|y l L2 U' L U' L' U2 L U' M'
+13|FFRDDDDBB|L B' L' D' L B L' B' D B|L F' L' U' L F L' F' U F
+13|FFRDDDDBB|B D R D2 R' D' R D R' B'|F U R U2 R' U' R U R' F'
+13|FFDDDDLBB|R F' R' D' R F R' F' D F|
+14|LFFDDDBBD|R' B R D R' B' R B D' B'|y2 r' U r U r' U' r f R' f'
+14|LFFDDDBBD|L B R' B' L' B R2 D R' D' B'|r U R' U' r' F R2 U R' U' F'
+14|DFFDDDBBR|L' F L D L' F' L F D' F'|
+15|FFRDDDLBD|L' F' L R' D' R D L' F L|y2 R' F' R L' U' L U R' F R
+15|FFRDDDLBD|L' F' R' L D' R D L' F L|r' U' M' U' R U r' U r
+15|DFRDDDLBB|R' B' R L' D' L D R' B R|
+16|LFDDDDBBR|L B L' R D R' D' L B' L'|r U r' R U R' U' r U' r'
+16|LFDDDDBBR|L B R L' D R' D' L B' L'|r U M U R' U' r U' r'
+16|LFFDDDDBR|R F R' L D L' D' R F' R'|
+17|DFFLDRLBD|R D R' D R' B R B' D2 R' B R B'|R U R' U R' F R F' U2 R' F R F'
+17|DFFLDRLBD|B' L B L' D2 L' D F' D F L|F' r U r' U2 r' F U' F U r
+17|FFDLDRDBR|L' D' L D' L B' L' B D2 L B' L' B|
+18|LFDLDRLBD|R D2 R2 B R B' D2 R' L B R B' L'|
+18|FFFLDRDBD|B D2 B2 L B L' D2 B' F L B L' F'|y' R U2 R2 F R F' U2 M' U R U' r'
+18|FFFLDRDBD|R F L' F L F2 R2 B' L B' L' B2 R|y2 r U R' U R U2 r2 U' R U' R' U2 r
+18|FFFLDRDBD|B R D R' D B' D2 B' L B L'|F R U R' d R' U2 R' F R F'
+19|DFDLDRLBR|L' R F R F R' F' R' L R' B R B'|
+19|DFDLDRLBR|R L' F R F R' F' R' L R' B R B'|M U R U R' U' M' R' F R F'
+19|DFDLDRLBR|L' R F R F R' F' L R2 B R B'|r' R U R U R' U' r R2 F R F'
+19|DFDLDRLBR|R' D2 B R D R' D' B2 D2 B R|R' U2 F R U R' U' F2 U2 F R
+19|DFDLDRLBR|L' F2 R F R' F L2 B2 R' B' R B' L'|r' U2 R U R' U r2 U2 R' U' R U' r'
+20|DFDLDRDBD|R L' F R F R' F' R2 L2 B R B' L'|
+20|DFDLDRDBD|L B R' B' R2 L2 F R F' R' F' R' L|r U R' U' M2 U R U' R' U' M'
+20|DFDLDRDBD|L' R F R F R' F' R2 L2 B R B' L'|r' R U R U R' U' R2 r2 U R U' r'
+20|DFDLDRDBD|R D R' D' R' B R B' R D2 R2 B R B' R D2 R'|R U R' U' R' F R F' R U2 R2 F R F' R U2 R'
+20|DFDLDRDBD|L B R' B' L2 R2 F R F' R' F' R' L|r U R' U' r2 R2 U R U' R' U' M'
+21|LDRDDDLDR|R D R' D R D' R' D R D2 R'|R U R' U R U' R' U R U2 R'
+21|LDRDDDLDR|R' D' R D' R' D R D' R' D2 R|R' U' R U' R' U R U' R' U2 R
+21|LDRDDDLDR|L B D B' D' B D B' D' B D B' D' L'|y' F R U R' U' R U R' U' R U R' U' F'
+21|LDRDDDLDR|F D2 F' D' F D F' D' F D' F'|y R U2 R' U' R U R' U' R U' R'
+22|LDFDDDLDB|R D2 R2 D' R2 D' R2 D2 R|R U2 R2 U' R2 U' R2 U2 R
+22|LDFDDDLDB|R' D2 R2 D R2 D R2 D2 R'|y2 L' U2 L2 U L2 U L2 U2 L'
+22|LDFDDDLDB|F D F' D F D2 F2 D2 F D F' D F|y R U R' U R U2 R2 U2 R U R' U R
+22|LDFDDDLDB|R D R' D' R' B R2 D R' D' R D R' D' B'|R U R' U' R' F R2 U R' U' R U R' U' F'
+23|DDDDDDBDB|R2 U R' D2 R U' R' D2 R'|
+23|FDFDDDDDD|R2 U' R D2 R' U R D2 R|R2 D' R U2 R' D R U2 R
+23|FDFDDDDDD|L D L' D L D2 L2 D' L D' L' D2 L|y2 R U R' U R U2 R2 U' R U' R' U2 R
+23|FDFDDDDDD|F D2 F' D' F D' F' B' D2 B D B' D B|y R U2 R' U' R U' R' L' U2 L U L' U L
+24|FDDDDDBDD|L B R' B' L' B R B'|r U R' U' r' F R F'
+24|FDDDDDBDD|L' F' R F L F' R' F|y2 R' F' L F R F' L' F
+24|FDDDDDBDD|F' D2 F D F2 R F D F D' F' R' F|y R' U2 R U R2 F R U R U' R' F' R
+25|LDDDDDDDB|B' L B R' B' L' B R|
+25|DDRDDDBDD|B R' B' L B R B' L'|F R' F' r U R U' r'
+25|DDFDDDLDD|L' F L B' L' F' L B|y' F' r U R' U' r' F R
+25|DDFDDDLDD|R' B' L' B R B' L B|R' F' L' F R F' L F
+25|DDRDDDBDD|L B2 R2 U R U' R B2 L'|r U2 R2 F R F' R U2 r'
+26|LDDDDDBDR|R D2 R' D' R D' R'|R U2 R' U' R U' R'
+26|LDDDDDBDR|B' D' B D' B' D2 B|y L' U' L U' L' U2 L
+26|LDDDDDBDR|B' D F D' B D F'|y L' U R U' L U R'
+27|FDRDDDDDB|R D R' D R D2 R'|R U R' U R U2 R'
+27|FDRDDDDDB|B' D2 B D B' D B|y' R' U2 R U R' U R
+27|FDRDDDDDB|R D' L' D R' D' L|R U' L' U R' U' L
+28|DDDDDRDBD|L B R' B' R L' D R D' R'|r U R' U' M U R U' R'
+28|DDDLDDDBD|L' R F' L R' D2 L' R F' L R'|y2 M' U' M U2 M' U' M
+28|DDDDDRDBD|R L' F R' L D2 R L' F R' L|M U M' U2 M U M'
+28|DDDDDRDBD|F B' L' F' B D2 F B' L' F' B|y M U' M' U2 M U' M'
+28|DDDDDRDBD|B R D R' D' B2 L' D' L D B|F R U R' U' F2 L' U' L U F
+29|FDDDDRBBD|R D R' D' R D' R' B' D' B R D R'|
+29|DFDDDRLDR|F D F' D' F D' F' R' D' R F D F'|y R U R' U' R U' R' F' U' F R U R'
+29|DFDDDRLDR|L2 D' L F L' D L2 D' L' F' L|L2 U' L B L' U L2 U' r' U' r
+29|DFDDDRLDR|B D2 B2 L B L' B D' B' D B D2 B'|y' R U2 R2 F R F' R U' R' U R U2 R'
+29|DFDDDRLDR|R L' F R F R' F' R' D R D' R' L|M U R U R' U' R' F R F' M'
+30|DDFLDDDBB|L' B' L D' L' B L2 B' L' D L B L'|
+30|DFDLDDLDR|F D L D2 L' D' L D2 L' D' F'|f R U R2 U' R' U R2 U' R' f'
+30|DFDLDDLDR|R2 D R' F' R D' R2 D R F R'|R2 U R' B' R U' R2 U R B R'
+30|DFDLDDLDR|F L2 B2 U B U' B L' B' L B L2 F'|y' r U2 R2 F R F' R U' R' U R U2 r'
+31|FDDLDDBBD|R' D' B D R D' R' B' R|y2 r' F' U F r U' r' U' r
+31|FDDLDDBBD|L' F L D L' D' F2 D F L|y2 R' F R U R' U' F2 U F R
+31|DFFDDRDDB|B F' D' R' D R D B' D' F|
+32|FFDLDDBDD|B' F D L D' L' D' B D F'|S R U R' U' R' F R f'
+32|FFDLDDBDD|R D F' D' R' D R F R'|y F U R' U' F' U F R F'
+32|FFDLDDBDD|R D2 R' D' B' D B R D' R'|R U2 R' U' F' U F R U' R'
+33|FFDDDDBBD|R D R' D' R' B R B'|R U R' U' R' F R F'
+33|FFDDDDBBD|R' D' R D R F' R' F|y2 r' F' r U r U' r' F
+33|FFDDDDBBD|B R D' R' D R D R' B'|F R U' R' U R U R' F'
+34|LFRDDDDBD|R D R2 D' R' B R D R D' B'|
+34|DFDDDDLBR|L D L2 D' L' F L D L D' F'|y2 R U R2 U' R' F R U R U' F'
+34|DFDDDDLBR|L D L' D' B' L' F L F' B|y f R f' U' r' U' R U M'
+34|DFDDDDLBR|B R D R' D' R' B' L B R B' L'|F R U R' U' R' F' r U R U' r'
+34|DFDDDDLBR|B2 U' B D' B' U L B L' D B|y' R2 D' R U' R' D F R F' U R
+35|DFRLDDBDD|R D2 R2 B R B' R D2 R'|R U2 R2 F R F' R U2 R'
+35|DFRLDDBDD|F D L D' L' F' R D R' D R D2 R'|f R U R' U' f' R U R' U R U2 R'
+35|DFRLDDBDD|L2 F L F' L D2 L' D L D2 L' D' L|y2 R2 F R F' R U2 R' U R U2 R' U' R
+36|DDFLDDLBD|L' D' L D' L' D L D L B' L' B|
+36|DFRDDRBDD|R' D' R D' R' D R D R F' R' F|y2 L' U' L U' L' U L U L F' L' F
+36|DFRDDRBDD|F D F2 R' D' R D F2 D2 F'|y R U R2 F' U' F U R2 U2 R'
+36|DFRDDRBDD|L' F' D' F2 D L D' L' F' L|y2 R' F' U' F2 U R U' R' F' R
+36|DFRDDRBDD|R D R' D' B' D2 B D R D R'|R U R' U' F' U2 F U R U R'
+37|DDRDDRBBD|B R D' R' D' R D R' B'|F R U' R' U' R U R' F'
+37|DDRDDRBBD|B R' B' R D R D' R'|F R' F' R U R U' R'
+37|DDRDDRBBD|R' B R B' D' B' D B|y F' r U r' U' r' F r
+37|DDRDDRBBD|B D2 B' L B' L' B2 D2 B'|y' R U2 R' F R' F' R2 U2 R'
+38|FDDDDRDBR|R D R' D R D' R' D' R' B R B'|R U R' U R U' R' U' R' F R F'
+38|FDDDDRDBR|R' D2 L' B' L D2 L' B R L|R' U2 r' D' r U2 r' D R r
+38|FDDDDRDBR|R F D' F' R' L B' D B D' L'|y F R U' R' S U' R U R' f'
+39|FFDDDDDBR|L B' L' D' L D B D' L'|
+39|DDFLDRLDD|B R' B' D' B D R D' B'|F R' F' U' F U R U' F'
+39|DDFLDRLDD|R' D L D' B' D' B D L' R|y' f' r U r' U' r' F r S
+39|DDFLDRLDD|B D B' L' D' L D B D2 B'|y' R U R' F' U' F U R U2 R'
+39|DDFLDRLDD|L B R' B R' U R U' B2 L' B R B'|r U R' U R' F R F' U2 r' F R F'
+40|DFFDDDLBD|R' B R D R' D' B' D R|R' F R U R' U' F' U R
+40|DFFDDDLBD|R' D' R F D F' D' R' D2 R|y2 L' U' L F U F' U' L' U2 L
+40|DFFDDDLBD|B F' D' F D F' R' F' R F R B' F|y' M F' L F L' U' L' U L U M'
+41|FDFDDRDBD|R D R' D R D2 R' B R D R' D' B'|
+41|DFDLDDBDB|L D L' D L D2 L' F L D L' D' F'|y2 R U R' U R U2 R' F R U R' U' F'
+41|DFDLDDBDB|R D' R' D2 R D F D' F' D' R'|R U' R' U2 R U y R U' R' U' F'
+41|DFDLDDBDB|F D L2 U L' D' L U' L2 F'|y2 F U R2 D R' U' R D' R2 F'
+42|DFDDDRBDB|R' D' R D' R' D2 R B R D R' D' B'|R' U' R U' R' U2 R F R U R' U' F'
+42|DFDDDRBDB|L' D L D2 L' D' F' D F D L|y2 R' U R U2 R' U' F' U F U R
+42|DFDDDRBDB|R F' R' F D2 F' D' F2 D' F2 D2 F|y F R' F' R U2 R' U' R2 U' R2 U2 R
+42|DFDDDRBDB|F' D' R2 U' R D R' U R2 F|y R' U' F2 u' R U R' D R2 B
+42|DFDDDRBDB|R' D' R D' R' D2 R F' R' D' R D F|y2 L' U' L U' L' U2 L F' L' U' L U F
+43|DDDDDRBBB|R' D' B' D B R|
+43|DFRDDRDDR|F' D' R' D R F|y' r' F' U' F U r
+43|DFRDDRDDR|B D B' L' F' D' F L|y' R U R' F' L' U' L F
+43|DFRDDRDDR|L' F' R' D R D' F L|r' U' R' F R F' U r
+44|DDRDDRDBR|B D R D' R' B'|
+44|LFDLDDLDD|F D L D' L' F'|y2 F U R U' R' F'
+44|LFDLDDLDD|L B D' B' D2 B D B' L'|y' F R U' R' U2 R U R' F'
+45|LFDDDDLBD|B R D R' D' B'|y2 f U R U' R' f'
+45|LFDDDDLBD|F' R' D' R D F|y' r' U' F' U F r
+45|DFRDDDDBR|B' L' D' L D B|
+46|DDRLDRDDR|R' D' R' B R B' D R|y2 r' F' r' F r U' F r
+46|DDRLDRDDR|R' B' D' B R D' R' D2 R|R' F' U' F R U' R' U2 R
+46|DDRLDRDDR|R' B' D L' D' L B R|y2 r' U' F R' F' R U r
+47|FDRLDDBBR|B' L' D' L D L' D' L D B|F' r' F' r U r' F' r U F
+47|FDRLDDBBR|L B' L' B D2 B D' B' D B D2 B'|y' F R' F' R U2 R U' R' U R U2 R'
+47|FDRLDDBBR|R' B' L B' L' B2 R2 D2 R' D' R D' R'|R' F' r U' r' F2 R2 U2 R' U' R U' R'
+48|LDFDDRLBB|B R D R' D' R D R' D' B'|y2 f U R U' R' U R U' R' f'
+48|LDFDDRLBB|B R' B' D2 R D R' D R2 D2 R'|F R' F' U2 R U R' U R2 U2 R'
+48|FFRLDDBDR|F L D L' D' L D L' D' F'|
+49|LDFLDDLBB|L B' L2 F L2 B L2 F' L|r U' r2 U r2 U r2 U' r
+49|LDFLDDLBB|F' D2 F D F' D F L' F' D' F D L|y' L' U2 L U L' U L F' L' U' L U F
+49|LDFLDDLBB|L B2 R2 B' R2 B' R2 B2 R B2 R L'|r U2 R2 U' R2 U' R2 U2 R U2 M
+49|LDFLDDLBB|L B' L2 B D2 B D2 B' L|y' F R' F2 R U2 R U2 R' F
+50|LFFLDDLDB|L' F L2 B' L2 F' L2 B L'|r' U r2 U' r2 U' r2 U r'
+50|LFFLDDLDB|B D2 B' D' B D' B' L B D B' D' L'|y' R U2 R' U' R U' R' F R U R' U' F'
+50|FDRDDRBBR|R' B R2 F' R2 B' R2 F R'|
+51|FFRDDDBBR|B D R D' R' D R D' R' B'|
+51|LFFDDDLBB|F D L D' L' D L D' L' F'|y2 F U R U' R' U R U' R' F'
+51|LFFDDDLBB|B' D' L' D L D' L' D L B|F' U' L' U L U' L' U L F
+52|LDFLDRLDB|R' B' D' B D' R D R' D R|
+52|FDRLDRBDR|L' F' D' F D' L D L' D L|y2 R' F' U' F U' R U R' U R
+52|FDRLDRBDR|R D R' D R D' F D' F' R'|R U R' U R d' R U' R' F'
+52|FDRLDRBDR|R' D' R D' R' D B' D B R|R' U' R U' R' U F' U F R
+52|FDRLDRBDR|R D F D2 F' D2 F D2 F' D' R'|y F U R U2 R' U2 R U2 R' U' F'
+53|LFRLDDLDR|L' F' R F' R' F R F' R' F2 L|y2 R' F' r U' r' F r U' r' F2 R
+53|LFRLDDLDR|B' L2 F L F' L' F L F' L B|y r' U2 R U R' U' R U R' U r
+53|LDRDDRLBR|R' B' L B' L' B L B' L' B2 R|
+54|LDRLDDLBR|L B R' B R B' R' B R B2 L'|r U R' U R U' R' U R U2 r'
+54|LDRLDDLBR|F L2 B' L' B L B' L' B L' F'|y' r U2 R' U' R U R' U' R U' r'
+54|LDRLDDLBR|B' L2 F L F' L B F' D2 F D F' D F|y r' U2 R U R' U r R' U2 R U R' U R
+55|LDRLDRLDR|R D2 R2 D' R D' R' D2 B R B'|
+55|FFFDDDBBB|F D2 F2 D' F D' F' D2 R F R'|y R U2 R2 U' R U' R' U2 F R F'
+55|FFFDDDBBB|R' B D R D' R2 B' R2 D R' D' R|R' F U R U' R2 F' R2 U R' U' R
+55|FFFDDDBBB|B D' R2 U R' D2 R U' R2 D B'|F U' R2 D R' U2 R D' R2 U F'
+55|FFFDDDBBB|B R2 F2 U F U' R2 B' R F R'|y r U2 R2 F R F' U2 r' F R F'
+56|LFRDDDLBR|L B L' D R D' R' D R D' R' L B' L'|r U r' U R U' R' U R U' R' r U' r'
+56|LFRDDDLBR|L B L' D R D' R2 L B R B2 L'|r U r' U R U' R' M' U R U2 r'
+56|LFRDDDLBR|B R D R' D' R B' L B R' B' L'|F R U R' U' R F' r U R' U' r'
+57|DFDDDDDBD|R D R' D' R' L B R B' L'|R U R' U' M' U R U' r'
+57|DFDDDDDBD|R' L B' R L' D R' L B' R L' D' R' L B2 R L'|M' U' M U M' U' M U' M' U2 M
+57|DFDDDDDBD|L' D' L D R' L B' L' B R|r' F' r U M' U' r' F R
+57|DFDDDDDBD|L' R D R' D' L R' B R B'|L' R U R' U' L R' F R F'

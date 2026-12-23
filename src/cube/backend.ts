@@ -21,3 +21,12 @@ import { solveOLLPreview, type OLLSolution } from '../solver/oll';
 export async function solveOLL(cube:Cube):Promise<OLLSolution> {
   return isTauri()?invoke<OLLSolution>('solve_oll',{cube}):solveOLLPreview(cube);
 }
+
+import { solvePLLPreview,type PLLSolution } from '../solver/pll';
+import { solveAllPreview,type FullStage } from '../solver/full';
+export async function solvePLL(cube:Cube):Promise<PLLSolution> {
+  return isTauri()?invoke<PLLSolution>('solve_pll',{cube}):solvePLLPreview(cube);
+}
+export async function solveAll(cube:Cube):Promise<FullStage[]> {
+  return isTauri()?invoke<FullStage[]>('solve_all',{cube}):solveAllPreview(cube);
+}

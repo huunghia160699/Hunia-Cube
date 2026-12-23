@@ -68,12 +68,21 @@ export function inverse(move: Move): Move {
   return (move.endsWith('2') ? move : move.endsWith("'") ? move[0] : move+"'") as Move;
 }
 export function parseMoves(text: string): Move[] {
-  const normalized = text.replace(/[’′]/g, "'").replace(/\s+/g,'').toUpperCase();
+  const normalized = text.replace(/[’′]/g, "'").replace(/[()\s]/g,'').replace(/([RLUDFB])w/gi,(_,f:string)=>f.toLowerCase()).replace(/2'/g,'2');
   if (!normalized) throw new Error('Hãy nhập ít nhất một công thức.');
-  const moves = normalized.match(/[RLUDFBMES](?:'|2)?/g);
-  if (!moves || moves.join('')!==normalized) throw new Error("Chỉ dùng R L U D F B M E S, dấu ' hoặc 2.");
+  const tokens = normalized.match(/[RLUDFBMESrludfbxyzXYZ](?:'|2)?/g);
+  if (!tokens || tokens.join('')!==normalized) throw new Error("Dùng R L U D F B M E S, r l u d f b, x y z, dấu ' hoặc 2.");
+  // Wide/rotation tokens expand into commuting single layers. The existing
+  // native engine, camera-relative mapping, history and animation stay exact.
+  const expansion:Record<string,Move[]>={r:['R',"M'"],l:['L','M'],u:['U',"E'"],d:['D','E'],f:['F','S'],b:['B',"S'"],x:['R',"M'","L'"],y:['U',"E'","D'"],z:['F','S',"B'"]};
+  const moves=tokens.flatMap(t=>{
+    const symbol=t[0].replace(/[XYZ]/,s=>s.toLowerCase()),parts=expansion[symbol];
+    if(!parts)return [t as Move];
+    return parts.map(m=>t.endsWith('2')?(m[0]+'2') as Move:t.endsWith("'")?inverse(m):m);
+  });
   if (moves.length>200) throw new Error('Tối đa 200 lượt xoay mỗi công thức.');
-  return moves as Move[];
+  return moves;
+
 }
 export function scramble(length=20, rand=Math.random): Move[] {
   const result: Move[]=[];

@@ -1,9 +1,12 @@
 //! One-look OLL, using all 57 orientation classes modulo free-layer turns.
-use super::cross::{center_frame, normal_index, FACES};
-use super::{solve_f2l, turn, Cubie, Vec3};
+use super::cross::{center_frame, FACES};
+use super::last_layer::{apply, dot, mapped, rank, setups, world_face, AlgorithmOption};
+use super::{solve_f2l, Cubie, Vec3};
 use serde::{Deserialize, Serialize};
 
+#[cfg(test)]
 const CASES: &str = include_str!("../../../src/solver/oll_cases.tsv");
+const VARIANTS: &str = include_str!("../../../src/solver/oll_variants.tsv");
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -11,13 +14,10 @@ pub struct OllSolution {
     pub case_id: u8,
     pub pattern: String,
     pub moves: Vec<String>,
+    pub options: Vec<AlgorithmOption>,
 }
 
-fn dot(a: Vec3, b: Vec3) -> i8 {
-    a.iter().zip(b).map(|(&x, y)| x * y).sum()
-}
-
-fn pattern(cube: &[Cubie], frame: &[Vec3; 6]) -> Result<String, String> {
+pub(super) fn pattern(cube: &[Cubie], frame: &[Vec3; 6]) -> Result<String, String> {
     let mut result = ['-'; 9];
     for c in cube {
         if let Some(s) = c.stickers.iter().find(|s| s.color == 'D') {
@@ -48,51 +48,68 @@ pub fn solve_oll(cube: &[Cubie]) -> Result<OllSolution, String> {
         return Err("Hãy hoàn thành Cross và F2L trước.".into());
     }
     let frame = center_frame(cube)?;
-    let world = |f: char| -> char {
-        let index = FACES.iter().position(|&v| v == f).unwrap();
-        FACES[normal_index(frame[index]).unwrap()]
-    };
     let initial = pattern(cube, &frame)?;
     if initial == "DDDDDDDDD" {
         return Ok(OllSolution {
             case_id: 0,
             pattern: initial,
             moves: vec![],
+            options: vec![],
         });
     }
-    for suffix in [None, Some(""), Some("'"), Some("2")] {
-        let setup = suffix.map(|s| format!("{}{s}", world('D')));
-        let rotated = match &setup {
-            Some(m) => turn(cube, m)?,
-            None => cube.to_vec(),
-        };
-        let p = pattern(&rotated, &frame)?;
-        for line in CASES.lines() {
-            let mut parts = line.split('|');
-            let id = parts.next().unwrap();
-            let case_pattern = parts.next().unwrap();
-            let formula = parts.next().unwrap();
-            if case_pattern == p {
-                let mut moves: Vec<String> = setup.into_iter().collect();
-                for m in formula.split_whitespace() {
-                    let face = world(m.chars().next().unwrap());
-                    moves.push(format!("{face}{}", &m[1..]));
-                }
-                return Ok(OllSolution {
-                    case_id: id.parse().unwrap(),
-                    pattern: initial,
-                    moves,
-                });
+    let mut ready = Vec::new();
+    for setup in setups(world_face(&frame, 'D')) {
+        let p = pattern(&apply(cube, &setup)?, &frame)?;
+        ready.push((setup, p));
+    }
+    let mut options = Vec::new();
+    let mut case_id = 0;
+    for (i, line) in VARIANTS.lines().enumerate() {
+        let parts: Vec<_> = line.split('|').collect();
+        let mut best: Option<AlgorithmOption> = None;
+        for (setup, p) in &ready {
+            if p != parts[1] {
+                continue;
+            }
+            let mut moves = setup.clone();
+            moves.extend(mapped(parts[2], &frame));
+            let option = AlgorithmOption {
+                id: i.to_string(),
+                notation: parts[3].to_string(),
+                moves,
+                setup: setup.clone(),
+                auf: vec![],
+            };
+            if best
+                .as_ref()
+                .is_none_or(|b| option.moves.len() < b.moves.len())
+            {
+                best = Some(option);
             }
         }
+        if let Some(option) = best {
+            case_id = parts[0].parse().unwrap();
+            options.push(option);
+        }
     }
-    Err("Không nhận diện được trường hợp OLL hợp lệ.".into())
+    rank(&mut options);
+    let moves = options
+        .first()
+        .ok_or("Không nhận diện được trường hợp OLL hợp lệ.")?
+        .moves
+        .clone();
+    Ok(OllSolution {
+        case_id,
+        pattern: initial,
+        moves,
+        options,
+    })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{solve_cross, tests::solved};
+    use crate::{solve_cross, tests::solved, turn};
     use std::collections::HashSet;
 
     #[test]
@@ -129,6 +146,34 @@ mod tests {
             }
         }
         assert_eq!(patterns.len(), 215);
+    }
+
+    #[test]
+    fn every_variant_and_option_is_valid() {
+        for line in VARIANTS.lines() {
+            let parts: Vec<_> = line.split('|').collect();
+            let mut cube = solved();
+            for m in parts[2].split_whitespace().rev() {
+                let inverse = if m.ends_with('2') {
+                    m.to_string()
+                } else if m.ends_with('\'') {
+                    m[..1].to_string()
+                } else {
+                    format!("{m}'")
+                };
+                cube = turn(&cube, &inverse).unwrap();
+            }
+            let frame = center_frame(&cube).unwrap();
+            assert_eq!(pattern(&cube, &frame).unwrap(), parts[1]);
+            let r = solve_oll(&cube).unwrap();
+            assert_eq!(r.case_id, parts[0].parse::<u8>().unwrap());
+            assert!(r.options.len() >= 2);
+            for option in r.options {
+                let next = apply(&cube, &option.moves).unwrap();
+                assert_eq!(pattern(&next, &frame).unwrap(), "DDDDDDDDD");
+                assert!(solve_f2l(&next).unwrap().is_empty());
+            }
+        }
     }
 
     #[test]

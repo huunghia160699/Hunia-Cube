@@ -215,3 +215,14 @@ h1,h2,h3,p{margin:0}
 .oll-cell{background:#535965;border-radius:3px}
 .oll-cell.yellow,.oll-side{background:#facc15;border-radius:2px}
 .oll-focus{font-size:11px;height:27px;padding:4px 7px;align-self:flex-start}
+.alg-picker{display:flex;flex-direction:column;gap:7px;border:1px solid var(--line);border-radius:9px;padding:9px;background:var(--panel-sub)}
+.alg-head{display:flex;align-items:center;justify-content:space-between;font-size:12px}
+.alg-head .icon-btn{width:25px;height:25px}
+.alg-head .favorited{color:#facc15}
+.alg-picker select{width:100%;background:var(--input);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:7px;font-size:12px}
+.alg-picker small{color:var(--muted);font-size:11px;line-height:1.4;overflow-wrap:anywhere}
+.alg-preview{max-height:100px;overflow:auto}
+.solve-all{width:100%;justify-content:center}
+.full-stages{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.full-stages>div{display:flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:6px;padding:6px;font-size:11px;color:var(--muted)}
+.full-stages .complete{color:var(--accent)}
