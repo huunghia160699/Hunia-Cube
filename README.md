@@ -73,6 +73,14 @@ Mở http://127.0.0.1:1420 (chỉ nhằm phát triển/kiểm thử). Bản desk
 - Bộ đếm lượt, thời gian thực hành, tỷ lệ ô đúng màu; giao diện tiếng Việt sáng/tối.
 - Lưu theme và tốc độ trên thiết bị. Chưa lưu trạng thái khối/lịch sử khi đóng ứng dụng.
 
+### Ký hiệu theo góc nhìn
+
+- Kéo nền hoặc kéo chuột phải để xoay góc nhìn tự do, có thể lật qua mặt trên/dưới.
+- R, L, U, D, F, B tương ứng với phải, trái, trên, dưới, trước, sau của hướng nhìn gần nhất. Chấm màu tự đổi theo mặt tâm thực tế.
+- Phím tắt, các nút, công thức và minh họa áp dụng cùng hệ quy chiếu. Công thức được chuyển sang các mặt thực ngay khi bắt đầu chạy.
+- Lịch sử và chuỗi xáo trộn hiển thị ký hiệu theo góc nhìn hiện tại; hoàn tác/làm lại luôn dùng mặt thực ban đầu.
+- Nút đặt lại góc nhìn trả về hướng chuẩn.
+
 ### Phím tắt
 
 | Phím | Tác dụng |

@@ -3,6 +3,7 @@ import { RefreshCw, BookOpen, Box, ChevronDown, ChevronLeft, ChevronRight, Circl
 import { CubeView, type CubeHandle } from './cube/CubeView';
 import { correctStickers, FACE_INFO, FACES, inverse, isSolved, parseMoves, scramble, solvedCube, type Cube, type Face, type Move } from './cube/engine';
 import { nextCube } from './cube/backend';
+import { DEFAULT_ORIENTATION, toWorldMove, toViewMove, type ViewOrientation } from './cube/orientation';
 
 const LESSONS=[
   {title:'Làm quen với ký hiệu',subtitle:'6 mặt, 18 thao tác',description:'Mỗi chữ cái là tên một mặt. Xoay 90° theo chiều kim đồng hồ khi nhìn trực diện mặt đó.',sequence:"R U F L D B",tip:'Tâm của mỗi mặt luôn nằm ở vị trí tương ứng với màu của mặt.'},
@@ -29,6 +30,9 @@ export function App(){
   const [speed,setSpeed]=useState(()=>Math.max(1,Math.min(5,Number(getSaved('hunia-speed','3'))||3)));
   const [busy,setBusy]=useState(false),locked=useRef(false);
   const [activeMove,setActiveMove]=useState<Move|null>(null);
+  const [orientation,setOrientation]=useState<ViewOrientation>(DEFAULT_ORIENTATION);
+  const orientationRef=useRef<ViewOrientation>(DEFAULT_ORIENTATION);
+  const updateOrientation=useCallback((o:ViewOrientation)=>{orientationRef.current=o;setOrientation(o)},[]);
   const [history,setHistory]=useState<Move[]>([]);
   const [cursor,setCursor]=useState(0);
   const hRef=useRef<{moves:Move[];cursor:number}>({moves:[],cursor:0});
@@ -88,7 +92,11 @@ export function App(){
     }catch(e){setError(String(e));view.current?.setCube(state.current)}
     finally{locked.current=false;setBusy(false);setActiveMove(null)}
   },[notify,resetClock,speed,syncCube,updateHistory]);
-  const doMove=useCallback((m:Move)=>void run([m]),[run]);
+  // Dragging a sticker yields a world move. Keyboard/buttons use the camera-relative map.
+  // History stores only world moves, so changing the view cannot corrupt undo or redo.
+  const doWorldMove=useCallback((m:Move)=>void run([m]),[run]);
+  const doMove=useCallback((m:Move)=>void run([toWorldMove(m,orientationRef.current)]),[run]);
+  const relativeMoves=(moves:Move[])=>moves.map(m=>toWorldMove(m,orientationRef.current));
   const undo=useCallback(()=>{const h=hRef.current;if(h.cursor>0)void run([inverse(h.moves[h.cursor-1])],'undo')},[run]);
   const redo=useCallback(()=>{const h=hRef.current;if(h.cursor<h.moves.length)void run([h.moves[h.cursor]],'redo')},[run]);
   const reset=useCallback(()=>{
@@ -96,9 +104,9 @@ export function App(){
   },[notify,resetClock,syncCube,updateHistory]);
   const shuffle=()=>void run(scramble(scrambleCount),'scramble');
   const playFormula=()=>{
-    try{void run(parseMoves(formula));}catch(e){notify(e instanceof Error?e.message:String(e))}
+    try{void run(relativeMoves(parseMoves(formula)));}catch(e){notify(e instanceof Error?e.message:String(e))}
   };
-  const playLesson=()=>void run(parseMoves(LESSONS[lesson].sequence));
+  const playLesson=()=>void run(relativeMoves(parseMoves(LESSONS[lesson].sequence)));
   useEffect(()=>{
     const handle=(e:KeyboardEvent)=>{
       if(e.key==='Escape'){setHelp(false);return}
@@ -139,14 +147,14 @@ export function App(){
                 </div>
               </div>
               <div className="stage-glow"/>
-              <CubeView ref={view} cube={cube} onMove={doMove} onHint={notify} onError={setError}/>
+              <CubeView ref={view} cube={cube} onMove={doWorldMove} onHint={notify} onError={setError} onOrientation={updateOrientation}/>
               <div className="stage-tools">
                 <button title="Thu nhỏ" aria-label="Thu nhỏ" onClick={()=>view.current?.zoom(1)}><ZoomOut size={19}/></button>
                 <button title="Phóng to" aria-label="Phóng to" onClick={()=>view.current?.zoom(-1)}><ZoomIn size={19}/></button>
                 <span/>
                 <button title="Đặt lại góc nhìn" aria-label="Đặt lại góc nhìn" onClick={()=>view.current?.resetView()}><Crosshair size={19}/></button>
               </div>
-              {activeMove&&<div className="stage-bottom"><div className="current-move">{displayMove(activeMove)}</div></div>}
+              {activeMove&&<div className="stage-bottom"><div className="current-move">{displayMove(toViewMove(activeMove,orientation))}</div></div>}
               {notice&&<div role="status" className="toast">{notice}</div>}
               {error&&<div role="alert" className="error-toast">{error}<button onClick={()=>setError('')} aria-label="Đóng lỗi"><X size={16}/></button></div>}
             </div>
@@ -161,18 +169,18 @@ export function App(){
               <div className="panel-tabs"><button className={tab==='turns'?'selected':''} onClick={()=>setTab('turns')}>Thao tác</button><button className={tab==='history'?'selected':''} onClick={()=>setTab('history')}>Lịch sử <span>{history.length}</span></button></div>
               {tab==='turns'?<div className="turns-panel">
                 <div className="move-grid">
-                  <div className="move-head">Mặt</div><div className="move-head">90°</div><div className="move-head">−90°</div><div className="move-head">180°</div>
-                  {FACES.map(face=><div className="move-row" key={face}><div className="face-label"><i style={{background:FACE_INFO[face].color}}/><div><b>{face}</b><small>{FACE_INFO[face].name}</small></div></div>{['',"'",'2'].map(s=><button key={s} className={activeMove===face+s?'move-btn moving':'move-btn'} disabled={busy} title={colorName[face]+' · '+displayMove(face+s)} onClick={()=>doMove((face+s) as Move)}>{displayMove(face+s)}</button>)}</div>)}
+                  <div className="move-head" title="Ký hiệu luôn theo hướng nhìn hiện tại">Mặt</div><div className="move-head">90°</div><div className="move-head">−90°</div><div className="move-head">180°</div>
+                  {FACES.map(face=><div className="move-row" key={face}><div className="face-label" data-face={face} data-world-face={orientation[face]} title={FACE_INFO[face].name+" · "+colorName[orientation[face]]}><i style={{background:FACE_INFO[orientation[face]].color}}/><div><b>{face}</b><small>{FACE_INFO[face].name}</small></div></div>{['',"'",'2'].map(s=><button key={s} className={activeMove===toWorldMove((face+s) as Move,orientation)?'move-btn moving':'move-btn'} disabled={busy} aria-label={displayMove(face+s)} title={colorName[orientation[face]]+' · '+displayMove(face+s)} onClick={()=>doMove((face+s) as Move)}>{displayMove(face+s)}</button>)}</div>)}
                 </div>
-              </div>:<div className="history-panel"><div className="history-summary">{cursor} / {history.length} lượt</div>
-              {history.length===0?<div className="empty"><History size={30}/><b>Chưa có lượt xoay</b><span>Thực hiện một thao tác để bắt đầu.</span></div>:<div className="history-list">{history.map((m,i)=><div className={i<cursor?'hist-item':'hist-item inactive'} key={i}><span>{String(i+1).padStart(2,'0')}</span><i style={{background:FACE_INFO[m[0] as Face].color}}/><b>{displayMove(m)}</b>{i===cursor-1&&<span className="history-current">Hiện tại</span>}</div>)}</div>}
+              </div>:<div className="history-panel"><div className="history-summary" title="Các ký hiệu được hiển thị theo góc nhìn hiện tại">{cursor} / {history.length} lượt · Theo góc nhìn</div>
+              {history.length===0?<div className="empty"><History size={30}/><b>Chưa có lượt xoay</b><span>Thực hiện một thao tác để bắt đầu.</span></div>:<div className="history-list">{history.map((m,i)=><div className={i<cursor?'hist-item':'hist-item inactive'} key={i}><span>{String(i+1).padStart(2,'0')}</span><i style={{background:FACE_INFO[m[0] as Face].color}}/><b>{displayMove(toViewMove(m,orientation))}</b>{i===cursor-1&&<span className="history-current">Hiện tại</span>}</div>)}</div>}
               </div>}
               <div className="formula-area"><label htmlFor="formula">Công thức</label><div className="formula-input"><input id="formula" value={formula} placeholder="R U R' U'" onChange={e=>setFormula(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')playFormula()}}/><button disabled={busy||!formula.trim()} onClick={playFormula} title="Chạy công thức" aria-label="Chạy công thức"><Play size={17} fill="currentColor"/></button></div></div>
             </div>
-            <div className="scramble-card"><div className="scramble-header"><div><Shuffle size={16}/><b>Chuỗi xáo trộn</b></div><label title="Số lượt xáo trộn"><select value={scrambleCount} onChange={e=>setScrambleCount(+e.target.value)} disabled={busy}><option value={10}>10 lượt</option><option value={20}>20 lượt</option><option value={25}>25 lượt</option></select><ChevronDown size={13}/></label></div>{scrambleMoves.length?<div className="scramble-sequence">{scrambleMoves.map((m,i)=><span key={i}>{displayMove(m)}</span>)}</div>:<p>Chưa xáo trộn.</p>}</div>
+            <div className="scramble-card"><div className="scramble-header"><div><Shuffle size={16}/><b>Chuỗi xáo trộn</b></div><label title="Số lượt xáo trộn"><select value={scrambleCount} onChange={e=>setScrambleCount(+e.target.value)} disabled={busy}><option value={10}>10 lượt</option><option value={20}>20 lượt</option><option value={25}>25 lượt</option></select><ChevronDown size={13}/></label></div>{scrambleMoves.length?<div className="scramble-sequence">{scrambleMoves.map((m,i)=><span key={i}>{displayMove(toViewMove(m,orientation))}</span>)}</div>:<p>Chưa xáo trộn.</p>}</div>
           </aside>
         </div>
     </main>
-    {help&&<div className="overlay" onClick={()=>setHelp(false)}><section className="modal" role="dialog" aria-modal="true" aria-label="Hướng dẫn" onClick={e=>e.stopPropagation()}><button className="modal-close icon-btn" onClick={()=>setHelp(false)} aria-label="Đóng"><X size={20}/></button><h2>Điều khiển Rubik</h2><p>Thao tác chính xác hơn với chuột và bàn phím.</p><h3>Chuột</h3><div className="shortcut"><span>Kéo ô màu ở viền khối</span><b>Xoay lớp ngoài</b></div><div className="shortcut"><span>Kéo nền, chuột phải, Shift + kéo</span><b>Xoay góc nhìn</b></div><div className="shortcut"><span>Cuộn chuột</span><b>Phóng / thu</b></div><h3>Bàn phím</h3><div className="shortcut"><span>Xoay mặt 90°</span><kbd>R L U D F B</kbd></div><div className="shortcut"><span>Xoay mặt −90°</span><kbd>Shift + phím mặt</kbd></div><div className="shortcut"><span>Hoàn tác / làm lại</span><kbd>Ctrl+Z / Ctrl+Y</kbd></div><button className="primary modal-done" onClick={()=>setHelp(false)}>Đã hiểu</button></section></div>}
+    {help&&<div className="overlay" onClick={()=>setHelp(false)}><section className="modal" role="dialog" aria-modal="true" aria-label="Hướng dẫn" onClick={e=>e.stopPropagation()}><button className="modal-close icon-btn" onClick={()=>setHelp(false)} aria-label="Đóng"><X size={20}/></button><h2>Điều khiển Rubik</h2><p>R, L, U, D, F, B luôn tương ứng với hướng nhìn hiện tại. Màu mặt tự đổi khi xoay góc nhìn.</p><h3>Chuột</h3><div className="shortcut"><span>Kéo ô màu ở viền khối</span><b>Xoay lớp ngoài</b></div><div className="shortcut"><span>Kéo nền, chuột phải, Shift + kéo</span><b>Xoay góc nhìn</b></div><div className="shortcut"><span>Cuộn chuột</span><b>Phóng / thu</b></div><h3>Bàn phím</h3><div className="shortcut"><span>Xoay mặt 90° theo góc nhìn</span><kbd>R L U D F B</kbd></div><div className="shortcut"><span>Xoay mặt −90°</span><kbd>Shift + phím mặt</kbd></div><div className="shortcut"><span>Hoàn tác / làm lại</span><kbd>Ctrl+Z / Ctrl+Y</kbd></div><button className="primary modal-done" onClick={()=>setHelp(false)}>Đã hiểu</button></section></div>}
   </div>
 }

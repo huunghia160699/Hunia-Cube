@@ -2,6 +2,7 @@ import { useEffect, useRef, forwardRef, useImperativeHandle } from 'react';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { FACE_INFO, axisMove, moveInfo, type Axis, type Cube, type Cubie, type Move, type Vec } from './engine';
+import { closestOrientation, DEFAULT_ORIENTATION, type ViewOrientation } from './orientation';
 
 const SPACING=1.014;
 const AXES=[new THREE.Vector3(1,0,0),new THREE.Vector3(0,1,0),new THREE.Vector3(0,0,1)];
@@ -31,8 +32,10 @@ class CubeScene {
   private stickers:THREE.Mesh[]=[];
   private cube:Cube;
   private resize:ResizeObserver;
-  private yaw=.63;
-  private pitch=.48;
+  // The camera's local axes define the user's view of the cube. Quaternion orbit
+  // allows all 24 cube orientations, including turning past the top/bottom.
+  private rotation=new THREE.Quaternion();
+  private orientation=DEFAULT_ORIENTATION;
   private dist=9.7;
   private drag:Drag|null=null;
   private busy=false;
@@ -41,8 +44,9 @@ class CubeScene {
   private animReject: (()=>void)|null=null;
   private onMove:(m:Move)=>void;
   private onHint:(s:string)=>void;
-  constructor(private host:HTMLDivElement,cube:Cube,onMove:(m:Move)=>void,onHint:(s:string)=>void) {
-    this.cube=cube; this.onMove=onMove; this.onHint=onHint;
+  private onOrientation:(o:ViewOrientation)=>void;
+  constructor(private host:HTMLDivElement,cube:Cube,onMove:(m:Move)=>void,onHint:(s:string)=>void,onOrientation:(o:ViewOrientation)=>void) {
+    this.cube=cube; this.onMove=onMove; this.onHint=onHint; this.onOrientation=onOrientation;
     this.renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'default'});
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
     this.renderer.setClearColor(0,0);
@@ -56,7 +60,7 @@ class CubeScene {
     const key=new THREE.DirectionalLight('#fff8e9',2.4); key.position.set(4,7,6); this.scene.add(key);
     const rim=new THREE.DirectionalLight('#81b9ff',1.1); rim.position.set(-6,2,-3); this.scene.add(rim);
     this.resize=new ResizeObserver(()=>this.fit()); this.resize.observe(host);
-    this.setCube(cube); this.fit();
+    this.resetOrientation(); this.setCube(cube); this.fit();
     const el=this.renderer.domElement;
     el.addEventListener('pointerdown',this.down);
     el.addEventListener('pointermove',this.move);
@@ -71,9 +75,20 @@ class CubeScene {
     this.renderer.setSize(w,h);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.render();
   }
   private cameraUpdate(){
-    const cp=Math.cos(this.pitch);
-    this.camera.position.set(this.dist*cp*Math.sin(this.yaw),this.dist*Math.sin(this.pitch),this.dist*cp*Math.cos(this.yaw));
-    this.camera.lookAt(0,0,0);this.camera.updateMatrixWorld();
+    this.camera.position.set(0,0,this.dist).applyQuaternion(this.rotation);
+    this.camera.quaternion.copy(this.rotation);this.camera.updateMatrixWorld();
+  }
+  private reportOrientation(){
+    const [right,up,front]=AXES.map(a=>a.clone().applyQuaternion(this.rotation).toArray() as Vec);
+    const next=closestOrientation(right,up,front,this.orientation);
+    if(next!==this.orientation){this.orientation=next;this.onOrientation(next)}
+  }
+  private resetOrientation(){
+    const yaw=.63,pitch=.48;
+    this.camera.position.set(Math.cos(pitch)*Math.sin(yaw),Math.sin(pitch),Math.cos(pitch)*Math.cos(yaw));
+    this.camera.up.set(0,1,0);this.camera.lookAt(0,0,0);
+    this.rotation.copy(this.camera.quaternion).normalize();
+    this.reportOrientation();
   }
   private render(){if(this.disposeFlag)return;this.cameraUpdate();this.renderer.render(this.scene,this.camera)}
   setCube(cube:Cube){
@@ -92,7 +107,7 @@ class CubeScene {
     }
     this.render();
   }
-  resetView(){this.yaw=.63;this.pitch=.48;this.dist=9.7;this.render();}
+  resetView(){this.dist=9.7;this.resetOrientation();this.render();}
   zoom(direction:number){this.dist=THREE.MathUtils.clamp(this.dist+direction*.65,6.2,13);this.render()}
   animate(move:Move,next:Cube,ms:number):Promise<void>{
     if(this.disposeFlag)return Promise.reject(new Error('3D view disposed'));
@@ -162,9 +177,10 @@ class CubeScene {
       if(move)this.onMove(move);
       else this.onHint('Kéo một ô ở viền để xoay lớp ngoài.');
     }else{
-      this.yaw-=(e.clientX-d.lastX)*.008;
-      this.pitch=THREE.MathUtils.clamp(this.pitch+(e.clientY-d.lastY)*.008,-1.25,1.25);
-      d.lastX=e.clientX;d.lastY=e.clientY;this.render();
+      const yaw=-(e.clientX-d.lastX)*.008,pitch=-(e.clientY-d.lastY)*.008;
+      this.rotation.multiply(new THREE.Quaternion().setFromAxisAngle(AXES[1],yaw));
+      this.rotation.multiply(new THREE.Quaternion().setFromAxisAngle(AXES[0],pitch)).normalize();
+      d.lastX=e.clientX;d.lastY=e.clientY;this.reportOrientation();this.render();
     }
   };
   private up=()=>{this.drag=null;this.renderer.domElement.style.cursor='grab'};
@@ -181,15 +197,15 @@ class CubeScene {
   }
 }
 export interface CubeHandle{ animate:(move:Move,next:Cube,ms:number)=>Promise<void>; setCube:(cube:Cube)=>void;resetView:()=>void;zoom:(dir:number)=>void }
-interface Props{ cube:Cube; onMove:(move:Move)=>void; onHint:(s:string)=>void; onError:(s:string)=>void }
-export const CubeView=forwardRef<CubeHandle,Props>(function CubeView({cube,onMove,onHint,onError},ref){
+interface Props{ cube:Cube; onMove:(move:Move)=>void; onHint:(s:string)=>void; onError:(s:string)=>void; onOrientation:(o:ViewOrientation)=>void }
+export const CubeView=forwardRef<CubeHandle,Props>(function CubeView({cube,onMove,onHint,onError,onOrientation},ref){
   const host=useRef<HTMLDivElement>(null),scene=useRef<CubeScene|null>(null);
-  const handlers=useRef({onMove,onHint,onError});handlers.current={onMove,onHint,onError};
+  const handlers=useRef({onMove,onHint,onError,onOrientation});handlers.current={onMove,onHint,onError,onOrientation};
   const initial=useRef(cube);
   useEffect(()=>{
     if(!host.current)return;
     try{
-      scene.current=new CubeScene(host.current,initial.current,(m)=>handlers.current.onMove(m),(s)=>handlers.current.onHint(s));
+      scene.current=new CubeScene(host.current,initial.current,(m)=>handlers.current.onMove(m),(s)=>handlers.current.onHint(s),(o)=>handlers.current.onOrientation(o));
     }catch(e){handlers.current.onError('Không khởi tạo được WebGL. Hãy kiểm tra driver đồ họa và bật tăng tốc phần cứng. '+String(e));}
     return()=>{scene.current?.dispose();scene.current=null};
   },[]);
