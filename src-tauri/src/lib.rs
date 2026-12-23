@@ -30,7 +30,12 @@ async fn solve_oll(cube: Vec<Cubie>) -> Result<cube::OllSolution, String> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![turn_cube, solve_cross, solve_f2l, solve_oll])
+        .invoke_handler(tauri::generate_handler![
+            turn_cube,
+            solve_cross,
+            solve_f2l,
+            solve_oll
+        ])
         .run(tauri::generate_context!())
         .expect("error while running Hunia Cube");
 }
