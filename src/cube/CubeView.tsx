@@ -27,7 +27,10 @@ class CubeScene {
   private bodyGeo=new RoundedBoxGeometry(.967,.967,.967,4,.078);
   private stickerGeo=stickerGeometry();
   private bodyMat=new THREE.MeshStandardMaterial({color:'#17191d',roughness:.44,metalness:.04});
-  private materials=Object.fromEntries(Object.entries(FACE_INFO).map(([f,info])=>[f,new THREE.MeshStandardMaterial({color:info.color,emissive:info.color,emissiveIntensity:f==='D'?.95:.45,roughness:.31,metalness:.02})]));
+  // The stickers are color references for learning: preserve their exact sRGB
+  // palette in every orientation, independently of directional light and ACES.
+  // Only the rounded plastic body receives scene lighting and reflections.
+  private materials=Object.fromEntries(Object.entries(FACE_INFO).map(([f,info])=>[f,new THREE.MeshBasicMaterial({color:info.color,toneMapped:false})]));
   private pieces=new Map<string,THREE.Group>();
   private stickers:THREE.Mesh[]=[];
   private cube:Cube;
