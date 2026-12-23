@@ -1,7 +1,7 @@
 import { useEffect, useRef, forwardRef, useImperativeHandle } from 'react';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { FACE_INFO, axisMove, moveInfo, type Axis, type Cube, type Cubie, type Move, type Vec } from './engine';
+import { FACE_INFO, axisMove, moveInfo, type Axis, type Cube, type Cubie, type Face, type Move, type Vec } from './engine';
 import { closestOrientation, DEFAULT_ORIENTATION, type ViewOrientation } from './orientation';
 
 const SPACING=1.014;
@@ -41,6 +41,11 @@ class CubeScene {
   // Only the rounded plastic body receives scene lighting and reflections.
   private materials=Object.fromEntries(Object.entries(FACE_INFO).map(([f,info])=>[f,new THREE.MeshBasicMaterial({color:info.color,toneMapped:false})]));
   private guide:Move|undefined;
+  private pair:readonly Face[]|undefined;
+  private pairMarkers:THREE.Group[]=[];
+  private markerGeo=new THREE.CircleGeometry(.086,24);
+  private markerDark=new THREE.MeshBasicMaterial({color:'#17191d',toneMapped:false});
+  private markerColor=new THREE.MeshBasicMaterial({color:'#f15be8',toneMapped:false});
   private guideBorderGeo=guideBorderGeometry();
   private guideMat=new THREE.MeshBasicMaterial({color:'#19d5ed',toneMapped:false,side:THREE.DoubleSide});
   private guideBorders:THREE.Mesh[]=[];
@@ -110,7 +115,7 @@ class CubeScene {
   private render(){if(this.disposeFlag)return;this.cameraUpdate();this.renderer.render(this.scene,this.camera)}
   setCube(cube:Cube){
     this.cube=cube;
-    this.root.clear();this.pieces.clear();this.stickers=[];this.guideBorders=[];
+    this.root.clear();this.pieces.clear();this.stickers=[];this.guideBorders=[];this.pairMarkers=[];
     for(const c of cube){
       const g=new THREE.Group(); g.position.set(...c.pos.map(v=>v*SPACING) as Vec);
       const body=new THREE.Mesh(this.bodyGeo,this.bodyMat);g.add(body);
@@ -122,7 +127,7 @@ class CubeScene {
       }
       this.root.add(g);this.pieces.set(c.id,g);
     }
-    this.refreshGuide();this.render();
+    this.refreshGuide();this.refreshPair();this.render();
   }
   private clearArrow(){
     if(!this.guideArrow)return;
@@ -168,6 +173,28 @@ class CubeScene {
   setGuide(move:Move|undefined){
     if(this.guide===move)return;
     this.guide=move;this.refreshGuide();this.render();
+  }
+  private refreshPair(){
+    for(const marker of this.pairMarkers)marker.removeFromParent();
+    this.pairMarkers=[];
+    if(!this.pair)return;
+    const colors=this.pair;
+    for(const sticker of this.stickers){
+      const c=sticker.userData.cubie as Cubie;
+      const hasPair=colors.every(f=>c.stickers.some(s=>s.color===f));
+      const isTarget=hasPair&&(c.stickers.length===2||(c.stickers.length===3&&c.stickers.some(s=>s.color==='U')));
+      if(!isTarget)continue;
+      const group=new THREE.Group();
+      group.position.set(.30,.30,.006);
+      const base=new THREE.Mesh(this.markerGeo,this.markerDark);
+      const dot=new THREE.Mesh(this.markerGeo,this.markerColor);
+      dot.scale.setScalar(.72);dot.position.z=.002;
+      group.add(base,dot);sticker.add(group);this.pairMarkers.push(group);
+    }
+  }
+  setPair(pair:readonly Face[]|undefined){
+    if(this.pair===pair)return;
+    this.pair=pair;this.refreshPair();this.render();
   }
   focusMove(move:Move){
     if(this.busy)return;
@@ -265,13 +292,13 @@ class CubeScene {
     el.removeEventListener('pointerdown',this.down);el.removeEventListener('pointermove',this.move);
     el.removeEventListener('pointerup',this.up);el.removeEventListener('pointercancel',this.up);el.removeEventListener('lostpointercapture',this.up);
     el.removeEventListener('wheel',this.wheel);el.removeEventListener('contextmenu',this.context);
-    this.clearArrow();this.guideBorderGeo.dispose();this.guideMat.dispose();this.bodyGeo.dispose();this.stickerGeo.dispose();this.bodyMat.dispose();Object.values(this.materials).forEach(m=>m.dispose());
+    this.clearArrow();this.markerGeo.dispose();this.markerDark.dispose();this.markerColor.dispose();this.guideBorderGeo.dispose();this.guideMat.dispose();this.bodyGeo.dispose();this.stickerGeo.dispose();this.bodyMat.dispose();Object.values(this.materials).forEach(m=>m.dispose());
     this.renderer.dispose();el.remove();
   }
 }
 export interface CubeHandle{ animate:(move:Move,next:Cube,ms:number)=>Promise<void>; setCube:(cube:Cube)=>void;resetView:()=>void;zoom:(dir:number)=>void;focusMove:(move:Move)=>void }
-interface Props{ cube:Cube; onMove:(move:Move)=>void; onHint:(s:string)=>void; onError:(s:string)=>void; onOrientation:(o:ViewOrientation)=>void; guideMove?:Move }
-export const CubeView=forwardRef<CubeHandle,Props>(function CubeView({cube,onMove,onHint,onError,onOrientation,guideMove},ref){
+interface Props{ cube:Cube; onMove:(move:Move)=>void; onHint:(s:string)=>void; onError:(s:string)=>void; onOrientation:(o:ViewOrientation)=>void; guideMove?:Move; guidePair?:readonly Face[] }
+export const CubeView=forwardRef<CubeHandle,Props>(function CubeView({cube,onMove,onHint,onError,onOrientation,guideMove,guidePair},ref){
   const host=useRef<HTMLDivElement>(null),scene=useRef<CubeScene|null>(null);
   const handlers=useRef({onMove,onHint,onError,onOrientation});handlers.current={onMove,onHint,onError,onOrientation};
   const initial=useRef(cube);
@@ -283,6 +310,7 @@ export const CubeView=forwardRef<CubeHandle,Props>(function CubeView({cube,onMov
     return()=>{scene.current?.dispose();scene.current=null};
   },[]);
   useEffect(()=>{scene.current?.setGuide(guideMove)},[guideMove]);
+  useEffect(()=>{scene.current?.setPair(guidePair)},[guidePair]);
   useImperativeHandle(ref,()=>({
     animate:(move,next,ms)=>scene.current?.animate(move,next,ms)??Promise.reject(new Error('WebGL không khả dụng')),
     setCube:c=>scene.current?.setCube(c),

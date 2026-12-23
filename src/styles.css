@@ -193,3 +193,17 @@ h1,h2,h3,p{margin:0}
 .guide-success{display:flex;align-items:center;gap:7px;color:var(--accent);font-size:12px}
 [data-theme=light] .guide-success{color:#477522}
 .move-btn.guide-target{outline:2px solid #19cbe3;outline-offset:-2px;color:var(--text);background:var(--accent-soft)}
+.cross-stages button{font-size:11px;color:var(--muted);height:29px;border-radius:5px;font-weight:650}
+.cross-stages button.selected{background:var(--accent-soft);color:var(--accent)}
+[data-theme=light] .cross-stages button.selected{color:#548423}
+.cross-stages button:hover:not(:disabled){background:var(--hover)}
+.f2l-target{display:flex;gap:7px;align-items:center;font-size:11px;color:var(--muted)}
+.f2l-slot.target{outline:1px solid #19cbe3}
+.f2l-slot .cross-edge-colors i{width:10px}
+.f2l-slot>span:nth-child(2){line-height:1.25}
+.f2l-mark{width:9px;height:9px;border-radius:50%;background:#f15be8;flex:none}
+.f2l-formulas{display:grid;gap:7px}
+.f2l-formula{padding:7px;border:1px solid var(--line);border-radius:7px}
+.f2l-formula.active{border-color:#19cbe3}
+.f2l-formula-title{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--muted);margin-bottom:5px}
+.f2l-formula-title>svg{margin-left:auto;color:var(--accent)}

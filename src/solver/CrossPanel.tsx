@@ -2,12 +2,15 @@ import { Check, Crosshair, Play, ChevronLeft, ChevronRight, Eye, RotateCw, Rotat
 import { FACE_INFO, centerColors, type Cube, type Face, type Move } from '../cube/engine';
 import { toViewMove, type ViewOrientation } from '../cube/orientation';
 import { crossEdges } from './cross';
+import { F2L_SLOTS, f2lSlots } from './f2l';
 import { nextGuideMove, type CrossPlayback } from './guide';
 
 const names: Record<Face,string> = {R:'Đỏ',L:'Cam',U:'Trắng',D:'Vàng',F:'Xanh lá',B:'Xanh dương'};
 const notation = (m: Move) => m.replaceAll("'",'′');
 interface Props {
   cube: Cube;
+  stage:'cross'|'f2l';
+  onStage:(stage:'cross'|'f2l')=>void;
   orientation: ViewOrientation;
   playback: CrossPlayback | null;
   solving: boolean;
@@ -19,49 +22,67 @@ interface Props {
   onCancel: () => void;
   onFocus: () => void;
 }
-export function CrossPanel({cube,orientation,playback,solving,busy,onSolve,onGuide,onNext,onPrevious,onCancel,onFocus}:Props) {
-  const edges = crossEdges(cube);
-  const count = edges.filter(e=>e.solved).length;
+const Swatches=({colors}:{colors:Face[]})=><span className="cross-edge-colors">{colors.map(f=><i key={f} style={{background:FACE_INFO[f].color}}/>)}</span>;
+export function CrossPanel({cube,stage,onStage,orientation,playback,solving,busy,onSolve,onGuide,onNext,onPrevious,onCancel,onFocus}:Props) {
+  const edges=crossEdges(cube),f2l=stage==='f2l';
+  const slots=f2l?f2lSlots(cube):[];
+  const crossReady=edges.every(e=>e.solved);
+  const count=f2l?slots.filter(s=>s.solved).length:edges.filter(e=>e.solved).length;
+  const label=f2l?'F2L':'Cross',ready=!f2l||crossReady;
+  const currentPair=playback?.segments?.find(s=>s.end>playback.completed);
+  const pairColors=currentPair?F2L_SLOTS[currentPair.slot]:undefined;
   const guided=!!playback?.guided;
   const next=nextGuideMove(playback);
   const relative=next?toViewMove(next,orientation):undefined;
   const color=next?centerColors(cube)[next[0] as Face]:undefined;
   const direction=next?.endsWith('2')?'180°':next?.endsWith("'")?'90° ngược kim đồng hồ':'90° theo kim đồng hồ';
-  return <section className="panel cross-panel" aria-label="CFOP Cross">
-    <div className="cross-stages"><b>Cross</b><span>F2L</span><span>OLL</span><span>PLL</span></div>
+  return <section className="panel cross-panel" aria-label={'CFOP '+label}>
+    <div className="cross-stages"><button disabled={busy} className={!f2l?'selected':''} onClick={()=>onStage('cross')}>Cross</button><button disabled={busy} className={f2l?'selected':''} onClick={()=>onStage('f2l')}>F2L</button><span>OLL</span><span>PLL</span></div>
     <div className="cross-content">
-      <div className="cross-heading"><h2><Crosshair size={18}/> Dấu cộng trắng</h2><strong data-testid="cross-count">{count}/4</strong></div>
-      <div className="cross-progress" role="progressbar" aria-label="Cạnh trắng đúng vị trí" aria-valuenow={count} aria-valuemin={0} aria-valuemax={4}>
-        {edges.map(e=><span key={e.color} className={e.solved?'complete':''}/>)}
+      <div className="cross-heading"><h2><Crosshair size={18}/> {f2l?'Hai tầng đầu':'Dấu cộng trắng'}</h2><strong data-testid={f2l?'f2l-count':'cross-count'}>{count}/4</strong></div>
+      <div className="cross-progress" role="progressbar" aria-label={f2l?'Cặp F2L đúng vị trí':'Cạnh trắng đúng vị trí'} aria-valuenow={count} aria-valuemin={0} aria-valuemax={4}>
+        {(f2l?slots:edges).map((e,i)=><span key={i} className={e.solved?'complete':''}/>)}
       </div>
       {guided&&playback?<div className="guide-card">
-        <div className="guide-card-head"><b>{next?'Bước '+(playback.completed+1)+' / '+playback.moves.length:'Đã hoàn thành Cross'}</b><button className="icon-btn" title="Thoát hướng dẫn" aria-label="Thoát hướng dẫn" disabled={busy} onClick={onCancel}><X size={16}/></button></div>
+        <div className="guide-card-head"><b>{next?'Bước '+(playback.completed+1)+' / '+playback.moves.length:'Đã hoàn thành '+label}</b><button className="icon-btn" title="Thoát hướng dẫn" aria-label="Thoát hướng dẫn" disabled={busy} onClick={onCancel}><X size={16}/></button></div>
+        {pairColors&&<div className="f2l-target"><Swatches colors={['U',...pairColors]}/><i className="f2l-mark" title="Dấu tím trên hai viên cần ghép"/><b>Cặp {pairColors.map(f=>names[f]).join(' – ')}</b></div>}
         {next&&relative&&color?<><div className="guide-instruction">
           <span className="guide-symbol" style={{background:FACE_INFO[color].color}}>{notation(relative)}</span>
           <div><strong>Mặt {names[color].toLowerCase()}</strong><span>{next.endsWith("'")?<RotateCcw size={15}/>:<RotateCw size={15}/>} {direction}</span></div>
         </div><p>Nhìn thẳng vào mặt được đánh dấu để xác định chiều xoay.</p>
         <button className="secondary guide-focus" disabled={busy} onClick={onFocus}><Eye size={16}/> Nhìn mặt cần xoay</button>
-        </>:<div className="guide-success"><Check size={24}/> Bốn cạnh đã khớp với tâm.</div>}
+        </>:<div className="guide-success"><Check size={24}/> {f2l?'Bốn cặp đã đúng vị trí.':'Bốn cạnh đã khớp với tâm.'}</div>}
         <div className="guide-nav"><button className="secondary" disabled={busy||playback.completed===0} onClick={onPrevious}><ChevronLeft size={17}/> Quay lại</button><button className="primary" disabled={busy||!next} onClick={onNext}>{busy?'Đang xoay…':'Bước tiếp'}<ChevronRight size={17}/></button></div>
         {next&&<small>Bấm Bước tiếp hoặc tự xoay đúng ký hiệu.</small>}
-      </div>:<><p>Đưa bốn cạnh trắng về đúng tâm màu bên cạnh.</p>
+        {!f2l&&!next&&<button className="secondary guide-start" disabled={busy} onClick={()=>onStage('f2l')}>Tiếp tục F2L <ChevronRight size={16}/></button>}
+      </div>:<><p>{f2l?(ready?'Ghép góc trắng với cạnh tương ứng, giữ các cặp đã giải.':'Giải Cross trước khi bắt đầu F2L.'):'Đưa bốn cạnh trắng về đúng tâm màu bên cạnh.'}</p>
       <div className="cross-actions">
-        <button className="primary cross-solve" disabled={busy||count===4} onClick={onSolve}>
-          {count===4&&!solving?<><Check size={16}/>Cross hoàn thành</>:<><Play size={16} fill="currentColor"/>{solving?'Đang giải Cross…':'Giải Cross'}</>}
+        <button className="primary cross-solve" disabled={busy||count===4||!ready} onClick={onSolve}>
+          {count===4&&!solving?<><Check size={16}/>{label} hoàn thành</>:<><Play size={16} fill="currentColor"/>{solving?'Đang giải '+label+'…':'Giải '+label}</>}
         </button>
-        <button className="secondary guide-start" disabled={busy||count===4} onClick={onGuide}><Eye size={16}/> Hướng dẫn từng bước</button>
+        <button className="secondary guide-start" disabled={busy||count===4||!ready} onClick={onGuide}><Eye size={16}/> Hướng dẫn từng bước</button>
+        {f2l&&!ready&&!busy&&<button className="secondary guide-start" onClick={()=>onStage('cross')}>Về Cross</button>}
+        {!f2l&&count===4&&<button className="secondary guide-start" disabled={busy} onClick={()=>onStage('f2l')}>Tiếp tục F2L <ChevronRight size={16}/></button>}
       </div></>}
       {playback&&<div className="cross-plan">
-        <div className="cross-plan-head"><b>Công thức tối ưu</b><span>{playback.completed}/{playback.moves.length} lượt</span></div>
-        <div className="cross-moves" aria-label="Công thức Cross">
+        <div className="cross-plan-head"><b>{f2l?'Công thức F2L':'Công thức tối ưu'}</b><span>{playback.completed}/{playback.moves.length} lượt</span></div>
+        {f2l&&!guided&&pairColors&&<div className="f2l-target"><Swatches colors={['U',...pairColors]}/><i className="f2l-mark" title="Dấu tím trên hai viên cần ghép"/><b>Cặp {pairColors.map(f=>names[f]).join(' – ')}</b></div>}
+        {f2l&&playback.segments?.length?<div className="f2l-formulas">{playback.segments.map((segment,j)=>{
+          const start=j?playback.segments![j-1].end:0;
+          return <div className={'f2l-formula'+(currentPair===segment?' active':'')} key={j}><div className="f2l-formula-title"><Swatches colors={['U',...F2L_SLOTS[segment.slot]]}/><span>{F2L_SLOTS[segment.slot].map(f=>names[f]).join(' / ')}</span>{playback.completed>=segment.end&&<Check size={13}/>}</div>
+            <div className="cross-moves">{playback.moves.slice(start,segment.end).map((m,k)=><span key={k} className={start+k<playback.completed?'done':(solving||guided)&&start+k===playback.completed?'current':''}>{notation(toViewMove(m,orientation))}</span>)}</div>
+          </div>
+        })}</div>:<div className="cross-moves" aria-label={'Công thức '+label}>
           {playback.moves.map((m,i)=><span key={i} className={i<playback.completed?'done':(solving||guided)&&i===playback.completed?'current':''}>{notation(toViewMove(m,orientation))}</span>)}
           {!playback.moves.length&&<span>Không cần xoay</span>}
-        </div>
+        </div>}
       </div>}
       <div className="cross-edges">
-        {edges.map(e=><div key={e.color} className="cross-edge">
-          <span className="cross-edge-colors"><i style={{background:FACE_INFO.U.color}}/><i style={{background:FACE_INFO[e.color].color}}/></span>
-          <span>{names[e.color]}</span>
+        {f2l?slots.map((p,i)=><div key={i} className={'cross-edge f2l-slot'+(currentPair?.slot===i?' target':'')}>
+          <Swatches colors={['U',...p.colors]}/><span>{p.colors.map(f=>names[f]).join(' / ')}</span>
+          {p.solved?<Check size={15} className="cross-check" aria-label="Đã đúng"/>:<span className="cross-pending" aria-label="Chưa đúng">–</span>}
+        </div>):edges.map(e=><div key={e.color} className="cross-edge">
+          <Swatches colors={['U',e.color]}/><span>{names[e.color]}</span>
           {e.solved?<Check size={16} className="cross-check" aria-label="Đã đúng"/>:<span className="cross-pending" aria-label="Chưa đúng">–</span>}
         </div>)}
       </div>

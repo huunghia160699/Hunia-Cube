@@ -4,6 +4,8 @@ export interface CrossPlayback {
   moves: Move[];
   completed: number;
   guided?: boolean;
+  stage?: 'cross'|'f2l';
+  segments?: {slot:number;end:number}[];
 }
 
 /** A guided solution is a sequence of world moves, independent of camera orientation. */

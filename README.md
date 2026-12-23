@@ -137,9 +137,19 @@ di chuyển do M/E/S; bộ giải chuyển hệ quy chiếu theo tâm thực t�
 bị đặt lại, các lượt giải được lưu vào lịch sử và hỗ trợ Undo/Redo.
 Bản web preview dùng cùng thuật toán TypeScript, còn desktop gọi Rust qua Tauri.
 
+## CFOP — Giai đoạn 2: F2L
+
+Sau khi Cross đã hoàn thành, chọn **F2L** rồi **Giải F2L** hoặc **Hướng dẫn từng bước**.
+Bộ giải tìm đường ghép từng cặp góc trắng – cạnh bên trong tập công thức mở/đóng slot
+và xoay tầng cuối, bỏ qua các cặp đã đúng. Cross và các slot đã hoàn thành được bảo toàn
+sau mỗi công thức (có thể tạm thời xê dịch trong lượt xoay trung gian).
+Công thức được chia theo từng cặp, dấu tím nhận diện hai viên cần ghép trên mô hình 3D.
+Không tuyên bố tối ưu toàn bộ F2L; tìm đường ngắn trong tập trigger và chọn cặp có đường ngắn nhất ở mỗi bước.
+Hỗ trợ tâm đã thay đổi bởi M/E/S và dùng cùng hệ thống hướng dẫn của Cross.
+
 ## Chưa thuộc phạm vi Alpha 0.1
 
-Chương trình giải 3×3 đầy đủ theo Beginner Method, nhập màu Rubik thật, thuật toán tự giải (Kociemba), F2L/OLL/PLL của CFOP, cơ sở dữ liệu thống kê, Rubik 2×2/4×4 và cập nhật tự động EXE.
+Chương trình giải 3×3 đầy đủ theo Beginner Method, nhập màu Rubik thật, thuật toán tự giải (Kociemba), OLL/PLL của CFOP, cơ sở dữ liệu thống kê, Rubik 2×2/4×4 và cập nhật tự động EXE.
 
 ### Kiểm tra UI tùy chọn
 

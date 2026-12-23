@@ -4,6 +4,8 @@ type Vec3 = [i8; 3];
 
 mod cross;
 pub use cross::solve_cross;
+mod f2l;
+pub use f2l::{solve_f2l, F2lStep};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Sticker {

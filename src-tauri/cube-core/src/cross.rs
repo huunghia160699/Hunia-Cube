@@ -4,8 +4,8 @@
 use super::{face_info, rotate, Cubie, Vec3};
 use std::sync::OnceLock;
 
-const FACES: [char; 6] = ['R', 'L', 'U', 'D', 'F', 'B'];
-const NORMALS: [Vec3; 6] = [
+pub(super) const FACES: [char; 6] = ['R', 'L', 'U', 'D', 'F', 'B'];
+pub(super) const NORMALS: [Vec3; 6] = [
     [1, 0, 0],
     [-1, 0, 0],
     [0, 1, 0],
@@ -41,7 +41,7 @@ fn dot(a: Vec3, b: Vec3) -> i8 {
     a.iter().zip(b).map(|(&x, y)| x * y).sum()
 }
 
-fn normal_index(v: Vec3) -> Option<usize> {
+pub(super) fn normal_index(v: Vec3) -> Option<usize> {
     NORMALS.iter().position(|&n| n == v)
 }
 
@@ -112,7 +112,7 @@ static TABLE: OnceLock<CrossTable> = OnceLock::new();
 
 // Centers can move with M/E/S. Map the current world frame to the original
 // color frame; relative face-turn handedness is unchanged by a proper rotation.
-fn center_frame(cube: &[Cubie]) -> Result<[Vec3; 6], String> {
+pub(super) fn center_frame(cube: &[Cubie]) -> Result<[Vec3; 6], String> {
     let mut frame = [[0; 3]; 6];
     let mut seen = [false; 6];
     let mut positions = [false; 6];

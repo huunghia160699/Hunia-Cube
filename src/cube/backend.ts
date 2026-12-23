@@ -11,3 +11,8 @@ export async function solveCross(cube: Cube): Promise<Move[]> {
   if (isTauri()) return invoke<Move[]>('solve_cross', { cube });
   return solveCrossPreview(cube);
 }
+
+import { solveF2LPreview, type F2LStep } from '../solver/f2l';
+export async function solveF2L(cube:Cube):Promise<F2LStep[]> {
+  return isTauri()?invoke<F2LStep[]>('solve_f2l',{cube}):solveF2LPreview(cube);
+}
