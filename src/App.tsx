@@ -179,7 +179,7 @@ export function App(){
                     const detail=actualColor?colorName[actualColor]:label;
                     return <div className="move-row" key={symbol}>
                       <div className="face-label" data-face={symbol} data-world-face={world} title={label+' · '+detail}>
-                        <i className={middle?'slice-marker':''} style={actualColor?{background:FACE_INFO[actualColor].color}:undefined}/><div><b>{symbol}</b><small>{label}</small></div>
+                        <span className={middle?'face-tile middle-tile':'face-tile'} style={actualColor?{background:FACE_INFO[actualColor].color}:undefined}>{symbol}</span><small>{label}</small>
                       </div>
                       {['',"'","2"].map(s=><button key={s} className={activeMove===toWorldMove((symbol+s) as Move,orientation)?'move-btn moving':'move-btn'} disabled={busy} aria-label={displayMove(symbol+s)} title={detail+' · '+displayMove(symbol+s)} onClick={()=>doMove((symbol+s) as Move)}>{displayMove(symbol+s)}</button>)}
                     </div>;
