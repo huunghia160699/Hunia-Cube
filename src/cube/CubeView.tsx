@@ -15,6 +15,15 @@ function stickerGeometry(){
   s.quadraticCurveTo(-h,h,-h,h-r);s.lineTo(-h,-h+r);s.quadraticCurveTo(-h,-h,-h+r,-h);
   return new THREE.ShapeGeometry(s,12);
 }
+function guideBorderGeometry(){
+  const outer=.468,inner=.434;
+  const shape=new THREE.Shape();
+  shape.moveTo(-outer,-outer);shape.lineTo(outer,-outer);shape.lineTo(outer,outer);shape.lineTo(-outer,outer);shape.closePath();
+  const hole=new THREE.Path();
+  hole.moveTo(-inner,-inner);hole.lineTo(-inner,inner);hole.lineTo(inner,inner);hole.lineTo(inner,-inner);hole.closePath();
+  shape.holes.push(hole);
+  return new THREE.ShapeGeometry(shape);
+}
 interface Hit { cubie: Cubie; normal: Vec; point: THREE.Vector3 }
 interface Drag { x:number; y:number; lastX:number; lastY:number; hit:Hit|null; moved:boolean }
 
@@ -31,6 +40,11 @@ class CubeScene {
   // palette in every orientation, independently of directional light and ACES.
   // Only the rounded plastic body receives scene lighting and reflections.
   private materials=Object.fromEntries(Object.entries(FACE_INFO).map(([f,info])=>[f,new THREE.MeshBasicMaterial({color:info.color,toneMapped:false})]));
+  private guide:Move|undefined;
+  private guideBorderGeo=guideBorderGeometry();
+  private guideMat=new THREE.MeshBasicMaterial({color:'#19d5ed',toneMapped:false,side:THREE.DoubleSide});
+  private guideBorders:THREE.Mesh[]=[];
+  private guideArrow:THREE.Group|null=null;
   private pieces=new Map<string,THREE.Group>();
   private stickers:THREE.Mesh[]=[];
   private cube:Cube;
@@ -96,7 +110,7 @@ class CubeScene {
   private render(){if(this.disposeFlag)return;this.cameraUpdate();this.renderer.render(this.scene,this.camera)}
   setCube(cube:Cube){
     this.cube=cube;
-    this.root.clear();this.pieces.clear();this.stickers=[];
+    this.root.clear();this.pieces.clear();this.stickers=[];this.guideBorders=[];
     for(const c of cube){
       const g=new THREE.Group(); g.position.set(...c.pos.map(v=>v*SPACING) as Vec);
       const body=new THREE.Mesh(this.bodyGeo,this.bodyMat);g.add(body);
@@ -108,14 +122,70 @@ class CubeScene {
       }
       this.root.add(g);this.pieces.set(c.id,g);
     }
-    this.render();
+    this.refreshGuide();this.render();
+  }
+  private clearArrow(){
+    if(!this.guideArrow)return;
+    this.scene.remove(this.guideArrow);
+    this.guideArrow.traverse(obj=>{if(obj instanceof THREE.Mesh)obj.geometry.dispose()});
+    this.guideArrow=null;
+  }
+  private refreshGuide(){
+    for(const border of this.guideBorders)border.removeFromParent();
+    this.guideBorders=[];this.clearArrow();
+    if(!this.guide)return;
+    const {axis,layer,quarter}=moveInfo(this.guide);
+    if(!layer)return;
+    for(const sticker of this.stickers){
+      const cubie=sticker.userData.cubie as Cubie;
+      if(cubie.pos[axis]!==layer)continue;
+      const border=new THREE.Mesh(this.guideBorderGeo,this.guideMat);
+      border.position.copy(sticker.position).addScaledVector(new THREE.Vector3(...sticker.userData.normal as Vec),.004);
+      border.quaternion.copy(sticker.quaternion);
+      sticker.parent?.add(border);this.guideBorders.push(border);
+    }
+    // Ring and arrowhead in the actual face plane, oriented by the signed
+    // turn about its outward normal. No sticker colors are altered.
+    const normal=AXES[axis].clone().multiplyScalar(layer);
+    const direction=Math.sign(quarter*layer);
+    const sweep=Math.abs(quarter)===2?Math.PI:Math.PI*.65;
+    const start=Math.PI*.17,end=start+direction*sweep,r=1.73;
+    const group=new THREE.Group();
+    group.add(new THREE.Mesh(new THREE.RingGeometry(r-.045,r+.045,48,1,Math.min(start,end),sweep),this.guideMat));
+    const radial=new THREE.Vector2(Math.cos(end),Math.sin(end));
+    const tangent=new THREE.Vector2(-radial.y,radial.x).multiplyScalar(direction);
+    const center=radial.clone().multiplyScalar(r);
+    const tip=center.clone().addScaledVector(tangent,.23);
+    const base=center.clone().addScaledVector(tangent,-.11);
+    const left=base.clone().addScaledVector(radial,.14),right=base.clone().addScaledVector(radial,-.14);
+    const head=new THREE.Shape();head.moveTo(tip.x,tip.y);head.lineTo(left.x,left.y);head.lineTo(right.x,right.y);head.closePath();
+    group.add(new THREE.Mesh(new THREE.ShapeGeometry(head),this.guideMat));
+    group.position.copy(normal).multiplyScalar(SPACING+.555);
+    group.quaternion.setFromUnitVectors(FRONT,normal);
+    group.visible=!this.busy;
+    this.scene.add(group);this.guideArrow=group;
+  }
+  setGuide(move:Move|undefined){
+    if(this.guide===move)return;
+    this.guide=move;this.refreshGuide();this.render();
+  }
+  focusMove(move:Move){
+    if(this.busy)return;
+    const {axis,layer}=moveInfo(move);
+    if(!layer)return;
+    const normal=AXES[axis].clone().multiplyScalar(layer);
+    const up=axis===1?new THREE.Vector3(0,0,-1):new THREE.Vector3(0,1,0);
+    const right=up.clone().cross(normal).normalize();
+    this.camera.position.copy(normal).addScaledVector(up,.22).addScaledVector(right,.25).normalize();
+    this.camera.up.copy(up);this.camera.lookAt(0,0,0);
+    this.rotation.copy(this.camera.quaternion).normalize();this.reportOrientation();this.render();
   }
   resetView(){this.dist=9.7;this.resetOrientation();this.render();}
   zoom(direction:number){this.dist=THREE.MathUtils.clamp(this.dist+direction*.65,6.2,13);this.render()}
   animate(move:Move,next:Cube,ms:number):Promise<void>{
     if(this.disposeFlag)return Promise.reject(new Error('3D view disposed'));
     if(this.busy)return Promise.reject(new Error('Khối đang xoay'));
-    this.busy=true;
+    this.busy=true;if(this.guideArrow)this.guideArrow.visible=false;
     const {axis,layer,quarter}=moveInfo(move);
     const pivot=new THREE.Group();this.root.add(pivot);
     this.scene.updateMatrixWorld(true);
@@ -195,13 +265,13 @@ class CubeScene {
     el.removeEventListener('pointerdown',this.down);el.removeEventListener('pointermove',this.move);
     el.removeEventListener('pointerup',this.up);el.removeEventListener('pointercancel',this.up);el.removeEventListener('lostpointercapture',this.up);
     el.removeEventListener('wheel',this.wheel);el.removeEventListener('contextmenu',this.context);
-    this.bodyGeo.dispose();this.stickerGeo.dispose();this.bodyMat.dispose();Object.values(this.materials).forEach(m=>m.dispose());
+    this.clearArrow();this.guideBorderGeo.dispose();this.guideMat.dispose();this.bodyGeo.dispose();this.stickerGeo.dispose();this.bodyMat.dispose();Object.values(this.materials).forEach(m=>m.dispose());
     this.renderer.dispose();el.remove();
   }
 }
-export interface CubeHandle{ animate:(move:Move,next:Cube,ms:number)=>Promise<void>; setCube:(cube:Cube)=>void;resetView:()=>void;zoom:(dir:number)=>void }
-interface Props{ cube:Cube; onMove:(move:Move)=>void; onHint:(s:string)=>void; onError:(s:string)=>void; onOrientation:(o:ViewOrientation)=>void }
-export const CubeView=forwardRef<CubeHandle,Props>(function CubeView({cube,onMove,onHint,onError,onOrientation},ref){
+export interface CubeHandle{ animate:(move:Move,next:Cube,ms:number)=>Promise<void>; setCube:(cube:Cube)=>void;resetView:()=>void;zoom:(dir:number)=>void;focusMove:(move:Move)=>void }
+interface Props{ cube:Cube; onMove:(move:Move)=>void; onHint:(s:string)=>void; onError:(s:string)=>void; onOrientation:(o:ViewOrientation)=>void; guideMove?:Move }
+export const CubeView=forwardRef<CubeHandle,Props>(function CubeView({cube,onMove,onHint,onError,onOrientation,guideMove},ref){
   const host=useRef<HTMLDivElement>(null),scene=useRef<CubeScene|null>(null);
   const handlers=useRef({onMove,onHint,onError,onOrientation});handlers.current={onMove,onHint,onError,onOrientation};
   const initial=useRef(cube);
@@ -212,11 +282,13 @@ export const CubeView=forwardRef<CubeHandle,Props>(function CubeView({cube,onMov
     }catch(e){handlers.current.onError('Không khởi tạo được WebGL. Hãy kiểm tra driver đồ họa và bật tăng tốc phần cứng. '+String(e));}
     return()=>{scene.current?.dispose();scene.current=null};
   },[]);
+  useEffect(()=>{scene.current?.setGuide(guideMove)},[guideMove]);
   useImperativeHandle(ref,()=>({
     animate:(move,next,ms)=>scene.current?.animate(move,next,ms)??Promise.reject(new Error('WebGL không khả dụng')),
     setCube:c=>scene.current?.setCube(c),
     resetView:()=>scene.current?.resetView(),
     zoom:dir=>scene.current?.zoom(dir),
+    focusMove:move=>scene.current?.focusMove(move),
   }),[]);
   return <div ref={host} className="cube-canvas" />;
 });

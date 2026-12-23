@@ -41,6 +41,27 @@ try {
   assert.equal(await page.locator('.cross-plan').count(),0);
   await page.getByRole('button',{name:'Làm lại',exact:true}).click();
   await page.waitForFunction(()=>document.querySelector('[data-testid="cross-count"]').textContent==='4/4');
+  // Guided mode: prepare without turning, reject wrong moves, focus the target,
+  // execute one step at a time and undo inside the same plan.
+  await page.getByRole('button',{name:'Đặt lại',exact:true}).click();
+  await page.getByRole('button',{name:'Đặt lại góc nhìn',exact:true}).click();
+  await page.getByLabel('Công thức',{exact:true}).fill('F R U');
+  await page.getByRole('button',{name:'Chạy công thức'}).click();
+  await page.waitForFunction(()=>document.querySelector('.stats strong').textContent==='3 lượt' && !document.querySelector('.guide-start').disabled);
+  await page.getByRole('button',{name:'Hướng dẫn từng bước'}).click();
+  await page.locator('.guide-symbol').waitFor();
+  assert.equal(await page.locator('.stats strong').first().innerText(),'3 lượt');
+  await page.getByRole('button',{name:'Nhìn mặt cần xoay'}).click();
+  const target=(await page.locator('.guide-symbol').innerText())[0];
+  await page.keyboard.press(target==='B'?'R':'B');
+  await page.waitForFunction(()=>document.querySelector('.toast')?.textContent.includes('Hãy xoay'));
+  assert.equal(await page.locator('.stats strong').first().innerText(),'3 lượt');
+  await page.getByRole('button',{name:'Bước tiếp'}).click();
+  await page.waitForFunction(()=>document.querySelector('.stats strong').textContent==='4 lượt' && !document.querySelector('.guide-nav .secondary').disabled);
+  await page.getByRole('button',{name:'Quay lại',exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector('.stats strong').textContent==='3 lượt' && !document.querySelector('.guide-nav .primary').disabled);
+  await page.getByRole('button',{name:'Thoát hướng dẫn'}).click();
+  assert.equal(await page.locator('.guide-card').count(),0);
   await page.setViewportSize({width:960,height:640});
   await page.waitForTimeout(250);
   const stage=await page.locator('.stage').boundingBox();

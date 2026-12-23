@@ -175,3 +175,21 @@ h1,h2,h3,p{margin:0}
 .cross-moves span{border:1px solid var(--line);background:var(--panel-sub);padding:6px 8px;border-radius:5px;font-family:Consolas,monospace;font-size:13px}
 .cross-moves .done{color:var(--muted);opacity:.65}
 .cross-moves .current{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+
+.cross-actions{display:grid;gap:7px}
+.guide-start{height:37px;border:1px solid var(--line);background:var(--panel-sub);color:var(--text)}
+.guide-card{display:flex;flex-direction:column;gap:9px;padding:11px;background:var(--panel-sub);border:1px solid var(--line);border-radius:10px}
+.guide-card-head{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted)}
+.guide-card-head .icon-btn{width:26px;height:26px}
+.guide-instruction{display:flex;align-items:center;gap:12px}
+.guide-symbol{width:66px;height:64px;border-radius:9px;display:grid;place-items:center;color:#10151c;font-size:31px;font-weight:800;flex:none}
+.guide-instruction>div{display:grid;gap:6px;font-size:14px}
+.guide-instruction>div span{display:flex;gap:5px;align-items:center;font-size:11px;color:var(--muted)}
+.guide-focus{border:1px solid var(--line);height:31px;color:var(--text)}
+.guide-nav{display:grid;grid-template-columns:1fr 1.15fr;gap:6px}
+.guide-nav .primary,.guide-nav .secondary{height:35px;padding:0 7px;font-size:12px}
+.guide-nav .secondary{border:1px solid var(--line)}
+.guide-card small{font-size:10px;color:var(--muted);line-height:1.4}
+.guide-success{display:flex;align-items:center;gap:7px;color:var(--accent);font-size:12px}
+[data-theme=light] .guide-success{color:#477522}
+.move-btn.guide-target{outline:2px solid #19cbe3;outline-offset:-2px;color:var(--text);background:var(--accent-soft)}

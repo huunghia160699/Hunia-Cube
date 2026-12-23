@@ -125,6 +125,11 @@ Bản Alpha chưa ký số bộ cài.
 2. Chọn **CFOP** trên thanh công cụ.
 3. Bấm **Giải Cross**. Ứng dụng sẽ xoay tuần tự, hiển thị công thức theo góc nhìn hiện tại và dừng khi cả 4 cạnh trắng khớp với tâm màu bên cạnh.
 
+Chọn **Hướng dẫn từng bước** để xem trước từng lượt, làm nổi bật lớp cần xoay
+và chỉ chiều bằng mũi tên trên khối 3D. Bấm **Nhìn mặt cần xoay** nếu mặt mục
+tiêu bị khuất. Dùng **Bước tiếp** / **Quay lại** hoặc tự xoay đúng ký hiệu;
+hướng dẫn sẽ dừng sau mỗi lượt. Nút thoát hướng dẫn giữ nguyên trạng thái hiện tại.
+
 Bộ giải Rust dựa trên trạng thái các sticker hiện tại, không đảo lịch sử xoay.
 Reverse BFS bao phủ 190.080 trạng thái của bốn cạnh trắng; lời giải tối ưu
 theo số lượt xoay mặt (180° tính một lượt), tối đa 8 lượt. Các tâm có thể

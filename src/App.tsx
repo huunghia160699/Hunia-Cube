@@ -3,7 +3,8 @@ import { RefreshCw, BookOpen, Box, ChevronDown, ChevronLeft, ChevronRight, Circl
 import { CubeView, type CubeHandle } from './cube/CubeView';
 import { centerColors, correctStickers, FACE_INFO, isSlice, MOVE_SYMBOLS, SLICE_INFO, inverse, isSolved, parseMoves, scramble, solvedCube, type Cube, type Face, type Move, type MoveSymbol } from './cube/engine';
 import { nextCube, solveCross } from './cube/backend';
-import { CrossPanel, type CrossPlayback } from './solver/CrossPanel';
+import { CrossPanel } from './solver/CrossPanel';
+import { advanceGuide, nextGuideMove, previousGuideMove, type CrossPlayback } from './solver/guide';
 import { crossEdges } from './solver/cross';
 import { DEFAULT_ORIENTATION, toWorldMove, toViewMove, type ViewOrientation } from './cube/orientation';
 
@@ -15,7 +16,7 @@ const LESSONS=[
   {title:'Xoay ba lớp giữa',subtitle:'M, E, S',description:'M xoay cùng chiều L, E cùng chiều D và S cùng chiều F. Các ô tâm có thể di chuyển.',sequence:"M E S S' E' M'",tip:'Mỗi lớp giữa có thể xoay 90°, ngược 90° hoặc 180°.'},
 ];
 type Mode='practice'|'learn'|'cfop';
-type TurnKind='normal'|'undo'|'redo'|'scramble'|'cross';
+type TurnKind='normal'|'undo'|'redo'|'scramble'|'cross'|'guide-plan'|'guide-step'|'guide-back';
 type Theme='dark'|'light';
 const displayMove=(m:string)=>m.replaceAll("'","′");
 const colorName:Record<Face,string>={R:'Đỏ',L:'Cam',U:'Trắng',D:'Vàng',F:'Xanh lá',B:'Xanh dương'};
@@ -33,6 +34,8 @@ export function App(){
   const [speed,setSpeed]=useState(()=>Math.max(1,Math.min(5,Number(getSaved('hunia-speed','3'))||3)));
   const [busy,setBusy]=useState(false),locked=useRef(false);
   const [crossPlayback,setCrossPlayback]=useState<CrossPlayback|null>(null);
+  const guideRef=useRef<CrossPlayback|null>(null);
+  const updatePlayback=useCallback((p:CrossPlayback|null)=>{guideRef.current=p;setCrossPlayback(p)},[]);
   const [crossSolving,setCrossSolving]=useState(false);
   const [activeMove,setActiveMove]=useState<Move|null>(null);
   const [orientation,setOrientation]=useState<ViewOrientation>(DEFAULT_ORIENTATION);
@@ -69,14 +72,28 @@ export function App(){
   const resetClock=useCallback(()=>{clock.current={start:null,elapsed:0};setElapsed(0)},[]);
   const syncCube=useCallback((next:Cube)=>{state.current=next;setCube(next);view.current?.setCube(next)},[]);
   const run=useCallback(async(moves:Move[],kind:TurnKind='normal')=>{
-    if(locked.current||(!moves.length&&kind!=='cross')||!view.current)return;
+    if(locked.current||!view.current)return;
+    const plan=guideRef.current, expected=nextGuideMove(plan);
+    if(kind==='normal'&&expected){
+      if(moves.length!==1||moves[0]!==expected){
+        notify('Hãy xoay '+displayMove(toViewMove(expected,orientationRef.current))+' hoặc thoát hướng dẫn.');return;
+      }
+      kind='guide-step';
+    }
+    if(kind==='guide-step'||kind==='guide-back'){
+      const m=kind==='guide-step'?expected:previousGuideMove(plan);
+      if(!m)return;
+      moves=[m];
+    }
+    if(!moves.length&&kind!=='cross'&&kind!=='guide-plan')return;
     locked.current=true;setBusy(true);setNotice('');setError('');
     try{
-      setCrossPlayback(null);
-      if(kind==='cross'){
+      if(kind!=='guide-step'&&kind!=='guide-back')updatePlayback(null);
+      if(kind==='cross'||kind==='guide-plan'){
         setCrossSolving(true);
         moves=await solveCross(state.current);
-        setCrossPlayback({moves,completed:0});
+        updatePlayback({moves,completed:0,guided:kind==='guide-plan'});
+        if(kind==='guide-plan')return;
         if(!moves.length){notify('Cross đã hoàn thành!');return}
       }
       if(kind==='scramble'){
@@ -87,17 +104,20 @@ export function App(){
       for(const m of moves){
         setActiveMove(m);
         const next=await nextCube(state.current,m);
-        await view.current.animate(m,next,kind==='scramble'?90:[620,460,310,190,90][speed-1]);
+        await view.current.animate(m,next,kind==='scramble'?90:kind==='guide-step'||kind==='guide-back'?[1400,1050,800,600,400][speed-1]:[620,460,310,190,90][speed-1]);
         state.current=next;setCube(next);
         const h=hRef.current;
-        if(kind==='normal'||kind==='cross'){
+        if(kind==='normal'||kind==='cross'||kind==='guide-step'){
           const updated=[...h.moves.slice(0,h.cursor),m];updateHistory(updated,updated.length);
-          if(kind==='cross')setCrossPlayback(p=>p?{...p,completed:p.completed+1}:p);
+          if((kind==='cross'||kind==='guide-step')&&guideRef.current)updatePlayback(advanceGuide(guideRef.current,1));
+        }else if(kind==='guide-back'){
+          updateHistory(h.moves,h.cursor-1);
+          if(guideRef.current)updatePlayback(advanceGuide(guideRef.current,-1));
         }else if(kind==='undo')updateHistory(h.moves,h.cursor-1);
         else if(kind==='redo')updateHistory(h.moves,h.cursor+1);
         else {completed.push(m);setScrambleMoves([...completed]);}
       }
-      if(kind==='cross'){
+      if(kind==='cross'||(kind==='guide-step'&&guideRef.current?.completed===guideRef.current?.moves.length)){
         if(!crossEdges(state.current).every(e=>e.solved))throw new Error('Không hoàn thành được Cross.');
         notify('Đã giải đúng 4 cạnh trắng!');
       }
@@ -108,7 +128,7 @@ export function App(){
       }
     }catch(e){setError(String(e));view.current?.setCube(state.current)}
     finally{locked.current=false;setBusy(false);setCrossSolving(false);setActiveMove(null)}
-  },[notify,resetClock,speed,syncCube,updateHistory]);
+  },[notify,resetClock,speed,syncCube,updateHistory,updatePlayback]);
   // Dragging a sticker yields a world move. Keyboard/buttons use the camera-relative map.
   // History stores only world moves, so changing the view cannot corrupt undo or redo.
   const doWorldMove=useCallback((m:Move)=>void run([m]),[run]);
@@ -117,8 +137,14 @@ export function App(){
   const undo=useCallback(()=>{const h=hRef.current;if(h.cursor>0)void run([inverse(h.moves[h.cursor-1])],'undo')},[run]);
   const redo=useCallback(()=>{const h=hRef.current;if(h.cursor<h.moves.length)void run([h.moves[h.cursor]],'redo')},[run]);
   const reset=useCallback(()=>{
-    if(locked.current)return;setCrossPlayback(null);syncCube(solvedCube());updateHistory([],0);setScrambleMoves([]);resetClock();setError('');notify('Đã đặt lại khối Rubik.');
-  },[notify,resetClock,syncCube,updateHistory]);
+    if(locked.current)return;updatePlayback(null);syncCube(solvedCube());updateHistory([],0);setScrambleMoves([]);resetClock();setError('');notify('Đã đặt lại khối Rubik.');
+  },[notify,resetClock,syncCube,updateHistory,updatePlayback]);
+  const guideMove=mode==='cfop'&&crossPlayback?.guided?(activeMove??nextGuideMove(crossPlayback)):undefined;
+  const changeMode=(next:Mode)=>{
+    if(locked.current)return;
+    if(next!=='cfop'&&guideRef.current?.guided)updatePlayback(null);
+    setMode(next);
+  };
   const shuffle=()=>void run(scramble(scrambleCount),'scramble');
   const playFormula=()=>{
     try{void run(relativeMoves(parseMoves(formula)));}catch(e){notify(e instanceof Error?e.message:String(e))}
@@ -141,9 +167,9 @@ export function App(){
     <header className="topbar">
       <div className="brand" title="Hunia Cube · Alpha 0.1.0"><div className="brand-mark"><Box size={20} strokeWidth={2.2}/></div><strong>Hunia<span>Cube</span></strong></div>
       <nav className="mode-tabs" aria-label="Chế độ">
-        <button className={mode==='practice'?'mode-tab active':'mode-tab'} aria-pressed={mode==='practice'} onClick={()=>setMode('practice')}><Box size={16}/>Luyện tập</button>
-        <button className={mode==='learn'?'mode-tab active':'mode-tab'} aria-pressed={mode==='learn'} onClick={()=>setMode('learn')}><BookOpen size={16}/>Học ký hiệu</button>
-        <button className={mode==='cfop'?'mode-tab active':'mode-tab'} aria-pressed={mode==='cfop'} onClick={()=>setMode('cfop')}><Crosshair size={16}/>CFOP</button>
+        <button className={mode==='practice'?'mode-tab active':'mode-tab'} aria-pressed={mode==='practice'} onClick={()=>changeMode('practice')}><Box size={16}/>Luyện tập</button>
+        <button className={mode==='learn'?'mode-tab active':'mode-tab'} aria-pressed={mode==='learn'} onClick={()=>changeMode('learn')}><BookOpen size={16}/>Học ký hiệu</button>
+        <button className={mode==='cfop'?'mode-tab active':'mode-tab'} aria-pressed={mode==='cfop'} onClick={()=>changeMode('cfop')}><Crosshair size={16}/>CFOP</button>
       </nav>
       <div className="header-actions">
         <button className="primary" disabled={busy} onClick={shuffle}><Shuffle size={16}/>Xáo trộn</button>
@@ -165,7 +191,7 @@ export function App(){
                 </div>
               </div>
               <div className="stage-glow"/>
-              <CubeView ref={view} cube={cube} onMove={doWorldMove} onHint={notify} onError={setError} onOrientation={updateOrientation}/>
+              <CubeView ref={view} cube={cube} onMove={doWorldMove} onHint={notify} onError={setError} onOrientation={updateOrientation} guideMove={guideMove}/>
               <div className="stage-tools">
                 <button title="Thu nhỏ" aria-label="Thu nhỏ" onClick={()=>view.current?.zoom(1)}><ZoomOut size={19}/></button>
                 <button title="Phóng to" aria-label="Phóng to" onClick={()=>view.current?.zoom(-1)}><ZoomIn size={19}/></button>
@@ -182,7 +208,7 @@ export function App(){
             </div>
           </section>
           <aside className="control-panel">
-            {mode==='cfop'&&<CrossPanel cube={cube} orientation={orientation} playback={crossPlayback} solving={crossSolving} busy={busy} onSolve={()=>void run([],'cross')}/>}
+            {mode==='cfop'&&<CrossPanel cube={cube} orientation={orientation} playback={crossPlayback} solving={crossSolving} busy={busy} onSolve={()=>void run([],'cross')} onGuide={()=>void run([],'guide-plan')} onNext={()=>void run([],'guide-step')} onPrevious={()=>void run([],'guide-back')} onCancel={()=>{if(!locked.current)updatePlayback(null)}} onFocus={()=>{if(guideMove)view.current?.focusMove(guideMove)}}/>}
             {mode==='learn'&&<section className="lesson-card"><div className="panel-kicker"><BookOpen size={15}/> BÀI {lesson+1} / {LESSONS.length}</div><h2>{LESSONS[lesson].title}</h2><p>{LESSONS[lesson].description}</p><div className="lesson-formula">{displayMove(LESSONS[lesson].sequence)}</div><button className="primary lesson-play" disabled={busy} onClick={playLesson}><Play size={15} fill="currentColor"/> Minh họa</button><p className="lesson-tip">{LESSONS[lesson].tip}</p><div className="lesson-nav"><button disabled={lesson===0} aria-label="Bài trước" onClick={()=>setLesson(p=>p-1)}><ChevronLeft size={18}/></button><span>{LESSONS[lesson].subtitle}</span><button disabled={lesson===LESSONS.length-1} aria-label="Bài sau" onClick={()=>setLesson(p=>p+1)}><ChevronRight size={18}/></button></div></section>}
             <div className="panel">
               <div className="panel-tabs"><button className={tab==='turns'?'selected':''} onClick={()=>setTab('turns')}>Thao tác</button><button className={tab==='history'?'selected':''} onClick={()=>setTab('history')}>Lịch sử <span>{history.length}</span></button></div>
@@ -199,7 +225,7 @@ export function App(){
                       <div className="face-label" data-face={symbol} data-world-face={world} title={label+' · '+detail}>
                         <span className={middle?'face-tile middle-tile':'face-tile'} style={actualColor?{background:FACE_INFO[actualColor].color}:undefined}>{symbol}</span><small>{label}</small>
                       </div>
-                      {['',"'","2"].map(s=><button key={s} className={activeMove===toWorldMove((symbol+s) as Move,orientation)?'move-btn moving':'move-btn'} disabled={busy} aria-label={displayMove(symbol+s)} title={detail+' · '+displayMove(symbol+s)} onClick={()=>doMove((symbol+s) as Move)}>{displayMove(symbol+s)}</button>)}
+                      {['',"'","2"].map(s=><button key={s} className={activeMove===toWorldMove((symbol+s) as Move,orientation)?'move-btn moving':guideMove===toWorldMove((symbol+s) as Move,orientation)?'move-btn guide-target':'move-btn'} disabled={busy} aria-label={displayMove(symbol+s)} title={detail+' · '+displayMove(symbol+s)} onClick={()=>doMove((symbol+s) as Move)}>{displayMove(symbol+s)}</button>)}
                     </div>;
                   })}
                 </div>
