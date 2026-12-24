@@ -7,15 +7,27 @@ use serde::{Deserialize, Serialize};
 pub struct FullStage {
     pub stage: String,
     pub moves: Vec<String>,
+    pub pairs: Vec<PairBoundary>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct PairBoundary {
+    pub slot: usize,
+    pub end: usize,
 }
 
 pub fn solve_all(cube: &[Cubie]) -> Result<Vec<FullStage>, String> {
     let cross = solve_cross(cube)?;
     let c = apply(cube, &cross)?;
-    let f2l = solve_f2l(&c)?
-        .into_iter()
-        .flat_map(|s| s.moves)
-        .collect::<Vec<_>>();
+    let mut f2l = Vec::new();
+    let mut pairs = Vec::new();
+    for step in solve_f2l(&c)? {
+        f2l.extend(step.moves);
+        pairs.push(PairBoundary {
+            slot: step.slot,
+            end: f2l.len(),
+        });
+    }
     let c = apply(&c, &f2l)?;
     let oll = solve_oll(&c)?.moves;
     let c = apply(&c, &oll)?;
@@ -24,11 +36,26 @@ pub fn solve_all(cube: &[Cubie]) -> Result<Vec<FullStage>, String> {
     if !solved(&c, &center_frame(&c)?) {
         return Err("CFOP chưa hoàn thành.".into());
     }
-    Ok([("cross", cross), ("f2l", f2l), ("oll", oll), ("pll", pll)]
-        .into_iter()
-        .map(|(stage, moves)| FullStage {
-            stage: stage.into(),
-            moves,
-        })
-        .collect())
+    Ok(vec![
+        FullStage {
+            stage: "cross".into(),
+            moves: cross,
+            pairs: vec![],
+        },
+        FullStage {
+            stage: "f2l".into(),
+            moves: f2l,
+            pairs,
+        },
+        FullStage {
+            stage: "oll".into(),
+            moves: oll,
+            pairs: vec![],
+        },
+        FullStage {
+            stage: "pll".into(),
+            moves: pll,
+            pairs: vec![],
+        },
+    ])
 }

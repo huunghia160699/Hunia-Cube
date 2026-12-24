@@ -169,6 +169,18 @@ khiển hiện tại, không tối ưu số lượt toàn cục.
 - **Giải toàn bộ CFOP** tự lập kế hoạch từ trạng thái hiện tại, lần lượt Cross → F2L → OLL → PLL, hiển thị số lượt từng giai đoạn và dừng khi khối hoàn chỉnh. Không đảo lịch sử.
 - Các mẫu và công thức được kiểm chứng bằng engine, bao phủ 215 hướng OLL chưa giải và 288 hoán vị PLL (gồm 4 AUF). Tham khảo cách đánh số và thuật toán chuẩn: [PLL](https://speedcubingworld.com/algorithms/pll), [OLL](https://speedcubingworld.com/algorithms/oll), [CubeDojang](https://cubedojang.com/pdf/en/pll.pdf).
 
+## Smart Focus và căn chỉnh AUF
+
+Trong chế độ CFOP, mở Smart Focus để bật/tắt, chỉnh mức giảm sáng và hiệu ứng
+hoàn thành cặp. F2L nhận diện đúng hai viên theo ID và vị trí đích theo tâm hiện
+tại, kể cả khi giải toàn bộ CFOP. Cross, OLL và PLL làm nổi bật các viên chưa
+đúng theo mục tiêu của giai đoạn. Chuyển đổi độ sáng nhẹ 200 ms; không tự xoay camera.
+
+Ở OLL/PLL, công thức thực thi được tách thành AUF đầu, công thức chính và AUF cuối.
+Mỗi lượt có màu tâm, ký hiệu thay đổi theo góc nhìn. U2 là xoay mặt trên 180°;
+nếu chỉ xoay góc nhìn quanh trục vàng thì ký hiệu U2 không đổi. Nút **Đặt vàng lên
+trên** đưa góc nhìn về vàng trên, xanh dương trước, đỏ phải, không thay đổi khối.
+
 ## Chưa thuộc phạm vi Alpha 0.1
 
 Chương trình giải 3×3 đầy đủ theo Beginner Method, nhập màu Rubik thật, thuật toán tự giải (Kociemba), cơ sở dữ liệu thống kê, Rubik 2×2/4×4 và cập nhật tự động EXE.

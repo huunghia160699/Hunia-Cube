@@ -2,6 +2,7 @@ import { useEffect, useRef, forwardRef, useImperativeHandle } from 'react';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { FACE_INFO, axisMove, moveInfo, type Axis, type Cube, type Cubie, type Face, type Move, type Vec } from './engine';
+import type { FocusTarget } from '../solver/focus';
 import { closestOrientation, DEFAULT_ORIENTATION, type ViewOrientation } from './orientation';
 
 const SPACING=1.014;
@@ -41,6 +42,15 @@ class CubeScene {
   // Only the rounded plastic body receives scene lighting and reflections.
   private materials=Object.fromEntries(Object.entries(FACE_INFO).map(([f,info])=>[f,new THREE.MeshBasicMaterial({color:info.color,toneMapped:false})]));
   private guide:Move|undefined;
+  private focus:FocusTarget|undefined;
+  private dim=.5;
+  private focusFrame=0;
+  private pulseTimer:number|undefined;
+  private focusBorders:THREE.Mesh[]=[];
+  private focusMat=new THREE.MeshBasicMaterial({color:'#e0fff0',toneMapped:false,side:THREE.DoubleSide});
+  private slotMat=new THREE.MeshBasicMaterial({color:'#a3e635',toneMapped:false,side:THREE.DoubleSide,transparent:true,opacity:.8});
+  private pulseMat=new THREE.MeshBasicMaterial({color:'#a3e635',toneMapped:false,side:THREE.DoubleSide});
+  private pulseIds=new Set<string>();
   private pair:readonly Face[]|undefined;
   private pairMarkers:THREE.Group[]=[];
   private markerGeo=new THREE.CircleGeometry(.086,24);
@@ -115,19 +125,75 @@ class CubeScene {
   private render(){if(this.disposeFlag)return;this.cameraUpdate();this.renderer.render(this.scene,this.camera)}
   setCube(cube:Cube){
     this.cube=cube;
-    this.root.clear();this.pieces.clear();this.stickers=[];this.guideBorders=[];this.pairMarkers=[];
+    cancelAnimationFrame(this.focusFrame);
+    const brightness=new Map(this.stickers.map(s=>[s.userData.key,s.userData.brightness as number]));
+    for(const s of this.stickers)(s.material as THREE.Material).dispose();
+    this.root.clear();this.pieces.clear();this.stickers=[];this.guideBorders=[];this.pairMarkers=[];this.focusBorders=[];
     for(const c of cube){
       const g=new THREE.Group(); g.position.set(...c.pos.map(v=>v*SPACING) as Vec);
       const body=new THREE.Mesh(this.bodyGeo,this.bodyMat);g.add(body);
       for(const s of c.stickers){
         const normal=new THREE.Vector3(...s.normal);
-        const mesh=new THREE.Mesh(this.stickerGeo,this.materials[s.color]);
+        const mesh=new THREE.Mesh(this.stickerGeo,this.materials[s.color].clone());
         mesh.position.copy(normal).multiplyScalar(.493);mesh.quaternion.setFromUnitVectors(FRONT,normal);
-        mesh.userData={cubie:c,normal:s.normal};g.add(mesh);this.stickers.push(mesh);
+        mesh.userData={cubie:c,normal:s.normal,color:s.color,key:c.id+":"+s.color,brightness:brightness.get(c.id+":"+s.color)??1};g.add(mesh);this.stickers.push(mesh);
       }
       this.root.add(g);this.pieces.set(c.id,g);
     }
-    this.refreshGuide();this.refreshPair();this.render();
+    this.refreshGuide();this.refreshPair();this.refreshFocus();this.render();
+  }
+  private refreshFocus(){
+    cancelAnimationFrame(this.focusFrame);
+    for(const b of this.focusBorders)b.removeFromParent();
+    this.focusBorders=[];
+    const ids=new Set(this.focus?.ids??[]),active=ids.size>0;
+    const slots=this.focus?.slotPositions??[];
+    const targets=this.stickers.map(sticker=>{
+      const c=sticker.userData.cubie as Cubie;
+      const selected=ids.has(c.id),pulse=this.pulseIds.has(c.id);
+      if(selected||pulse){
+        const border=new THREE.Mesh(this.guideBorderGeo,pulse?this.pulseMat:this.focusMat);
+        border.position.copy(sticker.position).addScaledVector(new THREE.Vector3(...sticker.userData.normal as Vec),.008);
+        border.quaternion.copy(sticker.quaternion);border.scale.setScalar(.96);
+        sticker.parent?.add(border);this.focusBorders.push(border);
+      }
+      return {sticker,from:sticker.userData.brightness as number,to:active&&!selected&&!pulse?1-this.dim:1};
+    });
+    // Slot outlines live in the fixed cube frame, not on the pieces occupying
+    // that slot. They remain stationary while an animated layer moves.
+    for(const p of slots)for(let axis=0;axis<3;axis++){
+      if(!p[axis])continue;
+      const n=AXES[axis].clone().multiplyScalar(p[axis]);
+      const border=new THREE.Mesh(this.guideBorderGeo,this.slotMat);
+      border.position.set(...p.map(v=>v*SPACING) as Vec).addScaledVector(n,.508);
+      border.quaternion.setFromUnitVectors(FRONT,n);
+      border.scale.setScalar(1.03);this.root.add(border);this.focusBorders.push(border);
+    }
+    const start=performance.now();
+    const tick=(now:number)=>{
+      if(this.disposeFlag)return;
+      const t=Math.min(1,(now-start)/200),ease=t*t*(3-2*t);
+      for(const {sticker,from,to} of targets){
+        const brightness=from+(to-from)*ease;
+        sticker.userData.brightness=brightness;
+        (sticker.material as THREE.MeshBasicMaterial).color.copy(this.materials[sticker.userData.color].color).convertLinearToSRGB().multiplyScalar(brightness).convertSRGBToLinear();
+      }
+      this.render();
+      if(t<1)this.focusFrame=requestAnimationFrame(tick);
+    };
+    if(targets.some(t=>Math.abs(t.from-t.to)>.001))tick(start);
+    else tick(start+200);
+  }
+  setFocus(focus:FocusTarget|undefined,dim:number){
+    const same=JSON.stringify(this.focus)===JSON.stringify(focus)&&this.dim===dim;
+    if(same)return;
+    this.focus=focus;this.dim=dim;this.refreshFocus();
+  }
+  pulse(ids:string[]){
+    window.clearTimeout(this.pulseTimer);
+    this.pulseIds=new Set(ids);
+    this.refreshFocus();
+    this.pulseTimer=window.setTimeout(()=>{this.pulseIds.clear();this.refreshFocus()},260);
   }
   private clearArrow(){
     if(!this.guideArrow)return;
@@ -287,18 +353,18 @@ class CubeScene {
   private wheel=(e:WheelEvent)=>{e.preventDefault();this.dist=THREE.MathUtils.clamp(this.dist+e.deltaY*.007,6.2,13);this.render()};
   private context=(e:MouseEvent)=>e.preventDefault();
   dispose(){
-    this.disposeFlag=true;cancelAnimationFrame(this.frame);this.animReject?.();this.resize.disconnect();
+    this.disposeFlag=true;cancelAnimationFrame(this.frame);cancelAnimationFrame(this.focusFrame);window.clearTimeout(this.pulseTimer);this.animReject?.();this.resize.disconnect();
     const el=this.renderer.domElement;
     el.removeEventListener('pointerdown',this.down);el.removeEventListener('pointermove',this.move);
     el.removeEventListener('pointerup',this.up);el.removeEventListener('pointercancel',this.up);el.removeEventListener('lostpointercapture',this.up);
     el.removeEventListener('wheel',this.wheel);el.removeEventListener('contextmenu',this.context);
-    this.clearArrow();this.markerGeo.dispose();this.markerDark.dispose();this.markerColor.dispose();this.guideBorderGeo.dispose();this.guideMat.dispose();this.bodyGeo.dispose();this.stickerGeo.dispose();this.bodyMat.dispose();Object.values(this.materials).forEach(m=>m.dispose());
+    this.clearArrow();for(const s of this.stickers)(s.material as THREE.Material).dispose();this.focusMat.dispose();this.slotMat.dispose();this.pulseMat.dispose();this.markerGeo.dispose();this.markerDark.dispose();this.markerColor.dispose();this.guideBorderGeo.dispose();this.guideMat.dispose();this.bodyGeo.dispose();this.stickerGeo.dispose();this.bodyMat.dispose();Object.values(this.materials).forEach(m=>m.dispose());
     this.renderer.dispose();el.remove();
   }
 }
-export interface CubeHandle{ animate:(move:Move,next:Cube,ms:number)=>Promise<void>; setCube:(cube:Cube)=>void;resetView:()=>void;zoom:(dir:number)=>void;focusMove:(move:Move,upFace?:Face)=>void }
-interface Props{ cube:Cube; onMove:(move:Move)=>void; onHint:(s:string)=>void; onError:(s:string)=>void; onOrientation:(o:ViewOrientation)=>void; guideMove?:Move; guidePair?:readonly Face[] }
-export const CubeView=forwardRef<CubeHandle,Props>(function CubeView({cube,onMove,onHint,onError,onOrientation,guideMove,guidePair},ref){
+export interface CubeHandle{ animate:(move:Move,next:Cube,ms:number)=>Promise<void>; setCube:(cube:Cube)=>void;resetView:()=>void;zoom:(dir:number)=>void;focusMove:(move:Move,upFace?:Face)=>void; pulse:(ids:string[])=>void }
+interface Props{ cube:Cube; onMove:(move:Move)=>void; onHint:(s:string)=>void; onError:(s:string)=>void; onOrientation:(o:ViewOrientation)=>void; guideMove?:Move; guidePair?:readonly Face[]; smartFocus?:FocusTarget; dim:number }
+export const CubeView=forwardRef<CubeHandle,Props>(function CubeView({cube,onMove,onHint,onError,onOrientation,guideMove,guidePair,smartFocus,dim},ref){
   const host=useRef<HTMLDivElement>(null),scene=useRef<CubeScene|null>(null);
   const handlers=useRef({onMove,onHint,onError,onOrientation});handlers.current={onMove,onHint,onError,onOrientation};
   const initial=useRef(cube);
@@ -311,12 +377,14 @@ export const CubeView=forwardRef<CubeHandle,Props>(function CubeView({cube,onMov
   },[]);
   useEffect(()=>{scene.current?.setGuide(guideMove)},[guideMove]);
   useEffect(()=>{scene.current?.setPair(guidePair)},[guidePair]);
+  useEffect(()=>{scene.current?.setFocus(smartFocus,dim)},[smartFocus,dim]);
   useImperativeHandle(ref,()=>({
     animate:(move,next,ms)=>scene.current?.animate(move,next,ms)??Promise.reject(new Error('WebGL không khả dụng')),
     setCube:c=>scene.current?.setCube(c),
     resetView:()=>scene.current?.resetView(),
     zoom:dir=>scene.current?.zoom(dir),
     focusMove:(move,upFace)=>scene.current?.focusMove(move,upFace),
+    pulse:ids=>scene.current?.pulse(ids),
   }),[]);
   return <div ref={host} className="cube-canvas" />;
 });

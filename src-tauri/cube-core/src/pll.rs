@@ -211,6 +211,12 @@ mod tests {
             let stages = solve_all(&cube).unwrap();
             assert_eq!(stages.len(), 4);
             for s in stages {
+                if s.stage == "f2l" {
+                    assert_eq!(s.pairs.last().map_or(0, |p| p.end), s.moves.len());
+                    assert!(s.pairs.windows(2).all(|w| w[0].end < w[1].end));
+                } else {
+                    assert!(s.pairs.is_empty());
+                }
                 cube = apply(&cube, &s.moves).unwrap();
             }
             assert!(solved(&cube, &frame));
