@@ -210,6 +210,7 @@ export function App(){
     };
     window.addEventListener('keydown',handle);return()=>window.removeEventListener('keydown',handle);
   },[doMove,help,undo,redo]);
+  const scrambleCard=<div className="scramble-card"><div className="scramble-header"><div><Shuffle size={16}/><b>Chuỗi xáo trộn</b></div><label title="Số lượt xáo trộn"><select value={scrambleCount} onChange={e=>setScrambleCount(+e.target.value)} disabled={busy}><option value={10}>10 lượt</option><option value={20}>20 lượt</option><option value={25}>25 lượt</option></select><ChevronDown size={13}/></label></div>{scrambleMoves.length?<div className="scramble-sequence">{scrambleMoves.map((m,i)=><span key={i}>{displayMove(toViewMove(m,orientation))}</span>)}</div>:<p>Chưa xáo trộn.</p>}</div>;
   return <div className="app">
     <header className="topbar">
       <div className="brand" title="Hunia Cube · Alpha 0.1.0"><div className="brand-mark"><Box size={20} strokeWidth={2.2}/></div><strong>Hunia<span>Cube</span></strong></div>
@@ -255,6 +256,7 @@ export function App(){
             </div>
           </section>
           <aside className="control-panel">
+            {mode==='cfop'&&scrambleCard}
             {mode==='cfop'&&<CrossPanel cube={cube} orientation={orientation} playback={crossPlayback} solving={crossSolving} busy={busy} stage={cfopStage} onStage={s=>{if(!locked.current){updatePlayback(null);setCfopStage(s)}}} onSolve={id=>void run([],cfopStage==='pll'?'pll':cfopStage==='oll'?'oll':cfopStage==='f2l'?'f2l':'cross',id)} onGuide={id=>void run([],cfopStage==='pll'?'pll-guide-plan':cfopStage==='oll'?'oll-guide-plan':cfopStage==='f2l'?'f2l-guide-plan':'guide-plan',id)} onSolveAll={()=>void run([],'all')} onNext={()=>void run([],'guide-step')} onPrevious={()=>void run([],'guide-back')} onCancel={()=>{if(!locked.current)updatePlayback(null)}} onFocus={()=>{if(guideMove)view.current?.focusMove(guideMove)}} smartFocus={smartFocus} onSmartFocus={setSmartFocus} focusDim={focusDim} onFocusDim={setFocusDim} focusPulse={focusPulse} onFocusPulse={setFocusPulse} onStandardView={()=>{const c=centerColors(state.current);const faces=Object.keys(c) as Face[];const yellow=faces.find(f=>c[f]==='D');const blue=faces.find(f=>c[f]==='B');if(yellow&&blue)view.current?.focusMove(blue,yellow)}} onFocusOLL={()=>{const c=centerColors(state.current);const faces=Object.keys(c) as Face[];const yellow=faces.find(f=>c[f]==='D');const green=faces.find(f=>c[f]==='F');if(yellow&&green)view.current?.focusMove(yellow,green)}}/>}
             {mode==='learn'&&<section className="lesson-card"><div className="panel-kicker"><BookOpen size={15}/> BÀI {lesson+1} / {LESSONS.length}</div><h2>{LESSONS[lesson].title}</h2><p>{LESSONS[lesson].description}</p><div className="lesson-formula">{displayMove(LESSONS[lesson].sequence)}</div><button className="primary lesson-play" disabled={busy} onClick={playLesson}><Play size={15} fill="currentColor"/> Minh họa</button><p className="lesson-tip">{LESSONS[lesson].tip}</p><div className="lesson-nav"><button disabled={lesson===0} aria-label="Bài trước" onClick={()=>setLesson(p=>p-1)}><ChevronLeft size={18}/></button><span>{LESSONS[lesson].subtitle}</span><button disabled={lesson===LESSONS.length-1} aria-label="Bài sau" onClick={()=>setLesson(p=>p+1)}><ChevronRight size={18}/></button></div></section>}
             <div className="panel">
@@ -281,7 +283,7 @@ export function App(){
               </div>}
               <div className="formula-area"><label htmlFor="formula">Công thức</label><div className="formula-input"><input id="formula" value={formula} placeholder="R U R' U' · r M x" onChange={e=>setFormula(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')playFormula()}}/><button disabled={busy||!formula.trim()} onClick={playFormula} title="Chạy công thức" aria-label="Chạy công thức"><Play size={17} fill="currentColor"/></button></div></div>
             </div>
-            <div className="scramble-card"><div className="scramble-header"><div><Shuffle size={16}/><b>Chuỗi xáo trộn</b></div><label title="Số lượt xáo trộn"><select value={scrambleCount} onChange={e=>setScrambleCount(+e.target.value)} disabled={busy}><option value={10}>10 lượt</option><option value={20}>20 lượt</option><option value={25}>25 lượt</option></select><ChevronDown size={13}/></label></div>{scrambleMoves.length?<div className="scramble-sequence">{scrambleMoves.map((m,i)=><span key={i}>{displayMove(toViewMove(m,orientation))}</span>)}</div>:<p>Chưa xáo trộn.</p>}</div>
+            {mode!=='cfop'&&scrambleCard}
           </aside>
         </div>
     </main>
