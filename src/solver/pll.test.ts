@@ -2,7 +2,7 @@ import {describe,it,expect} from 'vitest';
 import {applyMoves,inverse,isSolved,solvedCube,turn,centerColors,parseMoves,type Move} from '../cube/engine';
 import {PLL_VARIANTS,pllPattern,solvePLLPreview} from './pll';
 import {OLL_VARIANTS,ollPattern,solveOLLPreview} from './oll';
-import {f2lReady} from './lastLayer';
+import {f2lReady,ergonomicCost,lastLayerWorld} from './lastLayer';
 import {solveAllPreview} from './full';
 import {toWorldMove,type ViewOrientation} from '../cube/orientation';
 const reverse=(m:Move[])=>m.slice().reverse().map(inverse);
@@ -22,7 +22,7 @@ describe('full PLL and alternatives',()=>{
         const next=applyMoves(cube,opt.moves);
         expect(ollPattern(next)).toBe('DDDDDDDDD');expect(f2lReady(next)).toBe(true);
       }
-      expect(result.moves.length).toBe(Math.min(...result.options.map(o=>o.moves.length)));
+      expect(ergonomicCost(result.moves,lastLayerWorld(cube))).toBe(Math.min(...result.options.map(o=>ergonomicCost(o.moves,lastLayerWorld(cube)))));
     }
     expect(counts.size).toBe(57);
   },60000);
@@ -38,7 +38,7 @@ describe('full PLL and alternatives',()=>{
         const r=solvePLLPreview(cube);expect(r.caseId).toBe(v.caseId);ids.add(r.caseId);
         expect(r.options.length).toBeGreaterThanOrEqual(2);
         for(const o of r.options)expect(isSolved(applyMoves(cube,o.moves))).toBe(true);
-        expect(r.moves.length).toBe(Math.min(...r.options.map(o=>o.moves.length)));
+        expect(ergonomicCost(r.moves,lastLayerWorld(cube))).toBe(Math.min(...r.options.map(o=>ergonomicCost(o.moves,lastLayerWorld(cube)))));
       }
     }
     for(const auf of auFs){const cube=applyMoves(solvedCube(),auf);seen.add(pllPattern(cube));expect(isSolved(applyMoves(cube,solvePLLPreview(cube).moves))).toBe(true)}
@@ -64,6 +64,24 @@ describe('full PLL and alternatives',()=>{
       if(PLL_VARIANTS.includes(v))expect(isSolved(next),v.notation).toBe(true);
     }
   });
+  it('replans last layer for all four grips, preserving exact AUF and solving every alternative',()=>{
+    for(const front of ['B','R','F','L'] as const){
+      for(const v of OLL_VARIANTS){
+        const cube=applyMoves(solvedCube(),reverse(v.moves));
+        const r=solveOLLPreview(cube,front),world=lastLayerWorld(cube,front);
+        expect(r.caseId).toBe(Number(v.caseId));
+        expect(r.options.every(o=>o.setup.every(m=>m[0]===world.D))).toBe(true);
+        for(const o of r.options){const next=applyMoves(cube,o.moves);expect(ollPattern(next)).toBe('DDDDDDDDD');expect(f2lReady(next)).toBe(true)}
+      }
+      for(const v of PLL_VARIANTS){
+        const cube=applyMoves(solvedCube(),reverse(v.moves));
+        const r=solvePLLPreview(cube,front),world=lastLayerWorld(cube,front);
+        expect(r.caseId).toBe(v.caseId);
+        expect(r.options.every(o=>[...o.setup,...o.auf].every(m=>m[0]===world.D))).toBe(true);
+        for(const o of r.options)expect(isSolved(applyMoves(cube,o.moves))).toBe(true);
+      }
+    }
+  },60000);
   it('accepts advanced notation as exact layer sequences',()=>{
     expect(parseMoves("Rw U2 r' x y' z2")).toEqual(['R',"M'",'U2',"R'",'M','R',"M'","L'","U'",'E','D','F2','S2','B2']);
     for(const axis of ['x','y','z'])expect(isSolved(applyMoves(solvedCube(),parseMoves(axis)))).toBe(true);

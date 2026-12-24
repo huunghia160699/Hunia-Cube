@@ -21,22 +21,22 @@ async fn solve_f2l(cube: Vec<Cubie>) -> Result<Vec<cube::F2lStep>, String> {
 }
 
 #[tauri::command]
-async fn solve_oll(cube: Vec<Cubie>) -> Result<cube::OllSolution, String> {
-    tauri::async_runtime::spawn_blocking(move || cube::solve_oll(&cube))
+async fn solve_oll(cube: Vec<Cubie>, front: Option<char>) -> Result<cube::OllSolution, String> {
+    tauri::async_runtime::spawn_blocking(move || cube::solve_oll_front(&cube, front.unwrap_or('B')))
         .await
         .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
-async fn solve_pll(cube: Vec<Cubie>) -> Result<cube::PllSolution, String> {
-    tauri::async_runtime::spawn_blocking(move || cube::solve_pll(&cube))
+async fn solve_pll(cube: Vec<Cubie>, front: Option<char>) -> Result<cube::PllSolution, String> {
+    tauri::async_runtime::spawn_blocking(move || cube::solve_pll_front(&cube, front.unwrap_or('B')))
         .await
         .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
-async fn solve_all(cube: Vec<Cubie>) -> Result<Vec<cube::FullStage>, String> {
-    tauri::async_runtime::spawn_blocking(move || cube::solve_all(&cube))
+async fn solve_all(cube: Vec<Cubie>, front: Option<char>) -> Result<Vec<cube::FullStage>, String> {
+    tauri::async_runtime::spawn_blocking(move || cube::solve_all_front(&cube, front.unwrap_or('B')))
         .await
         .map_err(|e| e.to_string())?
 }

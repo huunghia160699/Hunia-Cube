@@ -1,6 +1,8 @@
 //! Full PLL: 21 classes modulo setup and final free-layer alignment.
 use super::cross::{center_frame, FACES, NORMALS};
-use super::last_layer::{apply, dot, mapped, rank, setups, solved, world_face, AlgorithmOption};
+use super::last_layer::{
+    apply, cost, dot, grip_frame, mapped, rank, setups, solved, world_face, AlgorithmOption,
+};
 use super::{oll, rotate, solve_f2l, Cubie, Vec3};
 use serde::{Deserialize, Serialize};
 
@@ -45,7 +47,11 @@ fn relative(p: &str) -> String {
 }
 
 pub fn solve_pll(cube: &[Cubie]) -> Result<PllSolution, String> {
-    let frame = center_frame(cube)?;
+    solve_pll_front(cube, 'B')
+}
+pub fn solve_pll_front(cube: &[Cubie], front: char) -> Result<PllSolution, String> {
+    let actual_frame = center_frame(cube)?;
+    let frame = grip_frame(&actual_frame, front);
     if !solve_f2l(cube)?.is_empty() || oll::pattern(cube, &frame)? != "DDDDDDDDD" {
         return Err("Hãy hoàn thành Cross, F2L và OLL trước.".into());
     }
@@ -54,7 +60,7 @@ pub fn solve_pll(cube: &[Cubie]) -> Result<PllSolution, String> {
     let mut ready = Vec::new();
     for setup in &turns {
         let next = apply(cube, setup)?;
-        if solved(&next, &frame) {
+        if solved(&next, &actual_frame) {
             let options = if setup.is_empty() {
                 vec![]
             } else {
@@ -89,7 +95,7 @@ pub fn solve_pll(cube: &[Cubie]) -> Result<PllSolution, String> {
             let body = mapped(parts[2], &frame);
             let next = apply(current, &body)?;
             for auf in &turns {
-                if !solved(&apply(&next, auf)?, &frame) {
+                if !solved(&apply(&next, auf)?, &actual_frame) {
                     continue;
                 }
                 let mut moves = setup.to_vec();
@@ -104,7 +110,7 @@ pub fn solve_pll(cube: &[Cubie]) -> Result<PllSolution, String> {
                 };
                 if best
                     .as_ref()
-                    .is_none_or(|b| option.moves.len() < b.moves.len())
+                    .is_none_or(|b| cost(&option, &frame) < cost(b, &frame))
                 {
                     best = Some(option);
                 }
@@ -116,7 +122,7 @@ pub fn solve_pll(cube: &[Cubie]) -> Result<PllSolution, String> {
             options.push(option);
         }
     }
-    rank(&mut options);
+    rank(&mut options, &frame);
     let moves = options
         .first()
         .ok_or("Không nhận diện được PLL hợp lệ.")?
@@ -194,6 +200,25 @@ mod tests {
         }
         assert_eq!(names.len(), 21);
         assert_eq!(patterns.len(), 288);
+    }
+
+    #[test]
+    fn pll_options_solve_from_all_four_fronts() {
+        let start = solved_cube();
+        let frame = center_frame(&start).unwrap();
+        for line in CASES.lines() {
+            let parts: Vec<_> = line.split('|').collect();
+            let cube = apply(&start, &invert(parts[2])).unwrap();
+            for front in ['B', 'R', 'F', 'L'] {
+                let grip = grip_frame(&frame, front);
+                let result = solve_pll_front(&cube, front).unwrap();
+                assert_eq!(result.case_id, parts[0]);
+                for o in &result.options {
+                    assert!(solved(&apply(&cube, &o.moves).unwrap(), &frame));
+                    assert!(cost(&result.options[0], &grip) <= cost(o, &grip));
+                }
+            }
+        }
     }
 
     #[test]

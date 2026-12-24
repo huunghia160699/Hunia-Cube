@@ -8,6 +8,7 @@ import { advanceGuide, nextGuideMove, previousGuideMove, type CrossPlayback } fr
 import { focusTargets } from './solver/focus';
 import type { Stage } from './solver/full';
 import { crossEdges } from './solver/cross';
+import { lastLayerFront,lastLayerGrip } from './solver/lastLayer';
 import { ollCount } from './solver/oll';
 import { F2L_SLOTS, f2lSlots } from './solver/f2l';
 import { DEFAULT_ORIENTATION, toWorldMove, toViewMove, type ViewOrientation } from './cube/orientation';
@@ -108,19 +109,22 @@ export function App(){
         let segments:CrossPlayback['segments'];
         let pllCase:CrossPlayback['pll'],stages:CrossPlayback['stages'];
         let setupEnd:number|undefined,aufStart:number|undefined;
+        const front=lastLayerFront(state.current,orientationRef.current);
+        const grip=oll||pll||all?lastLayerGrip(state.current,front):undefined;
         if(all){
-          const result=await solveAll(state.current);let end=0;segments=[];stages=result.map(s=>{if(s.stage==='f2l')segments!.push(...(s.pairs??[]).map(p=>({slot:p.slot,end:end+p.end})));return {stage:s.stage,end:end+=s.moves.length}});moves=result.flatMap(s=>s.moves);
+          const result=await solveAll(state.current,front);let end=0;segments=[];stages=result.map(s=>{if(s.stage==='f2l')segments!.push(...(s.pairs??[]).map(p=>({slot:p.slot,end:end+p.end})));return {stage:s.stage,end:end+=s.moves.length}});moves=result.flatMap(s=>s.moves);
         }else if(pll){
-          const result=await solvePLL(state.current);const option=result.options.find(o=>o.id===optionId)??result.options[0];moves=option?.moves??result.moves;setupEnd=option?.setup.length;aufStart=option?.auf.length?moves.length-option.auf.length:undefined;pllCase={caseId:result.caseId,pattern:result.pattern};
+          const result=await solvePLL(state.current,front);const option=result.options.find(o=>o.id===optionId)??result.options[0];moves=option?.moves??result.moves;setupEnd=option?.setup.length;aufStart=option?.auf.length?moves.length-option.auf.length:undefined;pllCase={caseId:result.caseId,pattern:result.pattern};
         }else if(oll){
-          const result=await solveOLL(state.current);
+          const result=await solveOLL(state.current,front);
           const option=result.options.find(o=>o.id===optionId)??result.options[0];moves=option?.moves??result.moves;setupEnd=option?.setup.length;ollCase={caseId:result.caseId,pattern:result.pattern};
         }else if(f2l){
           const steps=await solveF2L(state.current);
           let end=0;segments=steps.map(p=>({slot:p.slot,end:end+=p.moves.length}));
           moves=steps.flatMap(p=>p.moves);
         }else moves=await solveCross(state.current);
-        updatePlayback({moves,completed:0,guided,stage:all?'all':pll?'pll':oll?'oll':f2l?'f2l':'cross',segments,stages,setupEnd,aufStart,oll:ollCase,pll:pllCase});
+        updatePlayback({moves,completed:0,guided,stage:all?'all':pll?'pll':oll?'oll':f2l?'f2l':'cross',segments,stages,setupEnd,aufStart,oll:ollCase,pll:pllCase,grip});
+        if(grip&&!all)view.current?.focusMove(grip.F,grip.U);
         if(guided)return;
         if(!moves.length){notify(all||pll?'Rubik đã hoàn thành!':oll?'OLL đã hoàn thành!':f2l?'F2L đã hoàn thành!':'Cross đã hoàn thành!');return}
       }
@@ -257,7 +261,7 @@ export function App(){
           </section>
           <aside className="control-panel">
             {mode==='cfop'&&scrambleCard}
-            {mode==='cfop'&&<CrossPanel cube={cube} orientation={orientation} playback={crossPlayback} solving={crossSolving} busy={busy} stage={cfopStage} onStage={s=>{if(!locked.current){updatePlayback(null);setCfopStage(s)}}} onSolve={id=>void run([],cfopStage==='pll'?'pll':cfopStage==='oll'?'oll':cfopStage==='f2l'?'f2l':'cross',id)} onGuide={id=>void run([],cfopStage==='pll'?'pll-guide-plan':cfopStage==='oll'?'oll-guide-plan':cfopStage==='f2l'?'f2l-guide-plan':'guide-plan',id)} onSolveAll={()=>void run([],'all')} onNext={()=>void run([],'guide-step')} onPrevious={()=>void run([],'guide-back')} onCancel={()=>{if(!locked.current)updatePlayback(null)}} onFocus={()=>{if(guideMove)view.current?.focusMove(guideMove)}} smartFocus={smartFocus} onSmartFocus={setSmartFocus} focusDim={focusDim} onFocusDim={setFocusDim} focusPulse={focusPulse} onFocusPulse={setFocusPulse} onStandardView={()=>{const c=centerColors(state.current);const faces=Object.keys(c) as Face[];const yellow=faces.find(f=>c[f]==='D');const blue=faces.find(f=>c[f]==='B');if(yellow&&blue)view.current?.focusMove(blue,yellow)}} onFocusOLL={()=>{const c=centerColors(state.current);const faces=Object.keys(c) as Face[];const yellow=faces.find(f=>c[f]==='D');const green=faces.find(f=>c[f]==='F');if(yellow&&green)view.current?.focusMove(yellow,green)}}/>}
+            {mode==='cfop'&&<CrossPanel cube={cube} orientation={orientation} playback={crossPlayback} solving={crossSolving} busy={busy} stage={cfopStage} onStage={s=>{if(!locked.current){updatePlayback(null);setCfopStage(s)}}} onSolve={id=>void run([],cfopStage==='pll'?'pll':cfopStage==='oll'?'oll':cfopStage==='f2l'?'f2l':'cross',id)} onGuide={id=>void run([],cfopStage==='pll'?'pll-guide-plan':cfopStage==='oll'?'oll-guide-plan':cfopStage==='f2l'?'f2l-guide-plan':'guide-plan',id)} onSolveAll={()=>void run([],'all')} onNext={()=>void run([],'guide-step')} onPrevious={()=>void run([],'guide-back')} onCancel={()=>{if(!locked.current)updatePlayback(null)}} onFocus={()=>{if(guideMove)view.current?.focusMove(guideMove)}} smartFocus={smartFocus} onSmartFocus={setSmartFocus} focusDim={focusDim} onFocusDim={setFocusDim} focusPulse={focusPulse} onFocusPulse={setFocusPulse} onStandardView={()=>{const grip=guideRef.current?.grip??lastLayerGrip(state.current,lastLayerFront(state.current,orientationRef.current));view.current?.focusMove(grip.F,grip.U)}} onFocusOLL={()=>{const grip=guideRef.current?.grip??lastLayerGrip(state.current,lastLayerFront(state.current,orientationRef.current));view.current?.focusMove(grip.U,grip.B)}}/>}
             {mode==='learn'&&<section className="lesson-card"><div className="panel-kicker"><BookOpen size={15}/> BÀI {lesson+1} / {LESSONS.length}</div><h2>{LESSONS[lesson].title}</h2><p>{LESSONS[lesson].description}</p><div className="lesson-formula">{displayMove(LESSONS[lesson].sequence)}</div><button className="primary lesson-play" disabled={busy} onClick={playLesson}><Play size={15} fill="currentColor"/> Minh họa</button><p className="lesson-tip">{LESSONS[lesson].tip}</p><div className="lesson-nav"><button disabled={lesson===0} aria-label="Bài trước" onClick={()=>setLesson(p=>p-1)}><ChevronLeft size={18}/></button><span>{LESSONS[lesson].subtitle}</span><button disabled={lesson===LESSONS.length-1} aria-label="Bài sau" onClick={()=>setLesson(p=>p+1)}><ChevronRight size={18}/></button></div></section>}
             <div className="panel">
               <div className="panel-tabs"><button className={tab==='turns'?'selected':''} onClick={()=>setTab('turns')}>Thao tác</button><button className={tab==='history'?'selected':''} onClick={()=>setTab('history')}>Lịch sử <span>{history.length}</span></button></div>

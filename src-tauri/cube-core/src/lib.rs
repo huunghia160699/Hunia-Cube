@@ -7,13 +7,13 @@ pub use cross::solve_cross;
 mod f2l;
 pub use f2l::{solve_f2l, F2lStep};
 mod oll;
-pub use oll::{solve_oll, OllSolution};
+pub use oll::{solve_oll, solve_oll_front, OllSolution};
 mod last_layer;
 pub use last_layer::AlgorithmOption;
 mod pll;
-pub use pll::{solve_pll, PllSolution};
+pub use pll::{solve_pll, solve_pll_front, PllSolution};
 mod full;
-pub use full::{solve_all, FullStage};
+pub use full::{solve_all, solve_all_front, FullStage};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Sticker {

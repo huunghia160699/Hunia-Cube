@@ -1,5 +1,5 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
-import { turn, type Cube, type Move } from './engine';
+import { turn, type Cube, type Face, type Move } from './engine';
 import { solveCrossPreview } from '../solver/cross';
 /** Desktop operations use Rust. Browser preview uses the equivalent tested engine. */
 export async function nextCube(cube: Cube, move: Move): Promise<Cube> {
@@ -18,15 +18,15 @@ export async function solveF2L(cube:Cube):Promise<F2LStep[]> {
 }
 
 import { solveOLLPreview, type OLLSolution } from '../solver/oll';
-export async function solveOLL(cube:Cube):Promise<OLLSolution> {
-  return isTauri()?invoke<OLLSolution>('solve_oll',{cube}):solveOLLPreview(cube);
+export async function solveOLL(cube:Cube,front:Face='B'):Promise<OLLSolution> {
+  return isTauri()?invoke<OLLSolution>('solve_oll',{cube,front}):solveOLLPreview(cube,front);
 }
 
 import { solvePLLPreview,type PLLSolution } from '../solver/pll';
 import { solveAllPreview,type FullStage } from '../solver/full';
-export async function solvePLL(cube:Cube):Promise<PLLSolution> {
-  return isTauri()?invoke<PLLSolution>('solve_pll',{cube}):solvePLLPreview(cube);
+export async function solvePLL(cube:Cube,front:Face='B'):Promise<PLLSolution> {
+  return isTauri()?invoke<PLLSolution>('solve_pll',{cube,front}):solvePLLPreview(cube,front);
 }
-export async function solveAll(cube:Cube):Promise<FullStage[]> {
-  return isTauri()?invoke<FullStage[]>('solve_all',{cube}):solveAllPreview(cube);
+export async function solveAll(cube:Cube,front:Face='B'):Promise<FullStage[]> {
+  return isTauri()?invoke<FullStage[]>('solve_all',{cube,front}):solveAllPreview(cube,front);
 }

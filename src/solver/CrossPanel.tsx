@@ -5,6 +5,7 @@ import { toViewMove, type ViewOrientation } from '../cube/orientation';
 import { crossEdges } from './cross';
 import { F2L_SLOTS, f2lSlots } from './f2l';
 import { solvePLLPreview,pllPattern } from './pll';
+import { lastLayerFront,lastLayerGrip } from './lastLayer';
 import { ollCount, solveOLLPreview } from './oll';
 import { nextGuideMove, type CrossPlayback } from './guide';
 
@@ -36,7 +37,7 @@ interface Props {
 }
 const Swatches=({colors}:{colors:Face[]})=><span className="cross-edge-colors">{colors.map(f=><i key={f} style={{background:FACE_INFO[f].color}}/>)}</span>;
 function OllDiagram({pattern}:{pattern:string}){
-  return <div className="oll-diagram" aria-label="Hình mẫu mặt vàng, xanh lá phía trên, đỏ bên phải">
+  return <div className="oll-diagram" aria-label="Hình mẫu mặt vàng theo hướng cầm công thức">
     {[...pattern].map((face,i)=><div key={i} className={'oll-cell'+(face==='D'?' yellow':'')} style={{gridRow:Math.floor(i/3)+2,gridColumn:i%3+2}}/>)}
     {[...pattern].map((face,i)=>{
       if(!['F','B','L','R'].includes(face))return null;
@@ -62,7 +63,9 @@ export function CrossPanel({cube,stage,onStage,orientation,playback,solving,busy
   const count=pll?[...pllPattern(cube)].filter((c,i)=>c==='FFFRRRBBBLLL'[i]).length:oll?ollCount(cube):f2l?slots.filter(s=>s.solved).length:edges.filter(e=>e.solved).length;
   const label=pll?'PLL':oll?'OLL':f2l?'F2L':'Cross',ready=pll?crossReady&&slots.every(s=>s.solved)&&ollCount(cube)===9:oll?crossReady&&slots.every(s=>s.solved):!f2l||crossReady;
   const max=pll?12:oll?9:4;
-  const recognized=useMemo(()=>ready&&!busy&&!playback?(oll?solveOLLPreview(cube):pll?solvePLLPreview(cube):undefined):undefined,[cube,ready,busy,playback,oll,pll]);
+  const front=lastLayerFront(cube,orientation);
+  const grip=playback?.grip??lastLayerGrip(cube,front);
+  const recognized=useMemo(()=>ready&&!busy&&!playback?(oll?solveOLLPreview(cube,front):pll?solvePLLPreview(cube,front):undefined):undefined,[cube,ready,busy,playback,oll,pll,front]);
   const ollCase=oll?(playback?.oll??recognized):undefined;
   const pllCase=pll?(playback?.pll??recognized):undefined;
   const [favorites,setFavorites]=useState(readFavorites);
@@ -74,7 +77,7 @@ export function CrossPanel({cube,stage,onStage,orientation,playback,solving,busy
   const toggleFavorite=()=>{if(!selected)return;const next={...favorites};if(next[key]===selected.id)delete next[key];else next[key]=selected.id;setFavorites(next);try{localStorage.setItem('hunia-alg-favorites',JSON.stringify(next))}catch{/* storage unavailable */}};
   const done=pll?isSolved(cube):count===max;
   const centers=centerColors(cube);
-  const chips=(moves:Move[])=>moves.map((m,i)=>{const face=centers[m[0] as Face];return <span key={i} title={face?names[face]+' · '+notation(toViewMove(m,orientation)):notation(toViewMove(m,orientation))}>{face&&<i className="alg-color" style={{background:FACE_INFO[face].color}}/>}{notation(toViewMove(m,orientation))}</span>});
+  const chips=(moves:Move[])=>moves.map((m,i)=>{const face=centers[m[0] as Face];return <span key={i} title={face?names[face]+' · '+notation(toViewMove(m,grip)):notation(toViewMove(m,grip))}>{face&&<i className="alg-color" style={{background:FACE_INFO[face].color}}/>}{notation(toViewMove(m,grip))}</span>});
   const full=playback?.stage==='all';
   const currentPair=f2l?playback?.segments?.find(s=>s.end>playback.completed):undefined;
   const pairColors=currentPair?F2L_SLOTS[currentPair.slot]:undefined;
@@ -96,19 +99,19 @@ export function CrossPanel({cube,stage,onStage,orientation,playback,solving,busy
       <div className="cross-progress" role="progressbar" aria-label={pll?'Ô bên đúng tâm':oll?'Ô vàng đúng hướng':f2l?'Cặp F2L đúng vị trí':'Cạnh trắng đúng vị trí'} aria-valuenow={count} aria-valuemin={0} aria-valuemax={max}>
         {oll||pll?Array.from({length:max},(_,i)=><span key={i} className={i<count?'complete':''}/>):(f2l?slots:edges).map((e,i)=><span key={i} className={e.solved?'complete':''}/>)}
       </div>
-      {oll&&ollCase&&<div className="oll-case"><OllDiagram pattern={ollCase.pattern}/><div><b>{ollCase.caseId?'OLL '+String(ollCase.caseId).padStart(2,'0'):'OLL hoàn thành'}</b><small>Mẫu ban đầu khi nhìn mặt vàng · xanh lá ở trên, đỏ bên phải.</small><button className="secondary oll-focus" disabled={busy} onClick={onFocusOLL}><Eye size={14}/> Nhìn mặt vàng</button><button className="secondary oll-focus" disabled={busy} onClick={onStandardView}>Đặt vàng lên trên</button></div></div>}
-      {pll&&pllCase&&<div className="oll-case"><PllDiagram pattern={pllCase.pattern}/><div><b>{pllCase.caseId?pllCase.caseId==='AUF'?'Chỉ cần AUF':String(pllCase.caseId)+' Perm':'PLL hoàn thành'}</b><small>Màu các ô bên của tầng vàng.</small><button className="secondary oll-focus" disabled={busy} onClick={onFocusOLL}><Eye size={14}/> Nhìn mặt vàng</button><button className="secondary oll-focus" disabled={busy} onClick={onStandardView}>Đặt vàng lên trên</button></div></div>}
+      {oll&&ollCase&&<div className="oll-case"><OllDiagram pattern={ollCase.pattern}/><div><b>{ollCase.caseId?'OLL '+String(ollCase.caseId).padStart(2,'0'):'OLL hoàn thành'}</b><small>Mẫu mặt vàng · {names[centers[grip.B]].toLowerCase()} ở trên, {names[centers[grip.R]].toLowerCase()} bên phải.</small><button className="secondary oll-focus" disabled={busy} onClick={onFocusOLL}><Eye size={14}/> Nhìn mặt vàng</button><button className="secondary oll-focus" disabled={busy} onClick={onStandardView}>Đặt vàng lên trên</button></div></div>}
+      {pll&&pllCase&&<div className="oll-case"><PllDiagram pattern={pllCase.pattern}/><div><b>{pllCase.caseId?pllCase.caseId==='AUF'?'Chỉ cần AUF':String(pllCase.caseId)+' Perm':'PLL hoàn thành'}</b><small>Mẫu tầng vàng · {names[centers[grip.F]].toLowerCase()} ở phía trước.</small><button className="secondary oll-focus" disabled={busy} onClick={onFocusOLL}><Eye size={14}/> Nhìn mặt vàng</button><button className="secondary oll-focus" disabled={busy} onClick={onStandardView}>Đặt vàng lên trên</button></div></div>}
       {options.length>0&&selected&&<div className="alg-picker">
         <div className="alg-head"><b>{options.length} công thức đã kiểm chứng</b><button className={'icon-btn'+(favorites[key]===selected.id?' favorited':'')} title="Yêu thích công thức" aria-label="Yêu thích công thức" onClick={toggleFavorite}><Star size={17} fill={favorites[key]===selected.id?'currentColor':'none'}/></button></div>
         <select aria-label="Chọn công thức" value={selectedId==='auto'?'auto':selected.id} onChange={e=>setSelection({key,id:e.target.value})}>
-          <option value="auto">Tự động · ít lượt nhất ({options[0].moves.length})</option>
+          <option value="auto">Tự động · dễ xoay ({options[0].moves.length})</option>
           {options.map((o,i)=><option key={o.id} value={o.id}>Công thức {i+1} · {o.moves.length} lượt{favorites[key]===o.id?' ★':''}</option>)}
         </select>
-        <div className="alg-orientation"><small>Trên</small><Swatches colors={[centers[orientation.U]]}/><small>{names[centers[orientation.U]]}</small><small>Trước</small><Swatches colors={[centers[orientation.F]]}/><small>{names[centers[orientation.F]]}</small></div>
+        <div className="alg-orientation"><small>Trên</small><Swatches colors={[centers[grip.U]]}/><small>{names[centers[grip.U]]}</small><small>Trước</small><Swatches colors={[centers[grip.F]]}/><small>{names[centers[grip.F]]}</small></div>
         {selected.setup.length>0&&<div className="alg-section align"><b>Căn chỉnh tầng vàng (AUF đầu)</b><div className="cross-moves">{chips(selected.setup)}</div><small>Xoay lớp có tâm vàng {selected.setup[0].endsWith('2')?'180°':selected.setup[0].endsWith("'")?'90° ngược chiều':'90° theo chiều'}.</small></div>}
         {selected.moves.length>selected.setup.length+selected.auf.length&&<div className="alg-section"><b>Công thức chính</b><div className="cross-moves alg-preview">{chips(selected.moves.slice(selected.setup.length,selected.moves.length-selected.auf.length))}</div></div>}
         {selected.auf.length>0&&<div className="alg-section align"><b>Căn chỉnh cuối (AUF)</b><div className="cross-moves">{chips(selected.auf)}</div></div>}
-        {selected.notation&&<details className="alg-reference"><summary>Ký hiệu công thức gốc</summary><small>Vàng trên, xanh dương trước, đỏ phải sau căn chỉnh: {selected.notation}</small></details>}
+        {selected.notation&&<details className="alg-reference"><summary>Ký hiệu công thức gốc</summary><small>Vàng trên, {names[centers[grip.F]].toLowerCase()} trước, {names[centers[grip.R]].toLowerCase()} phải sau AUF: {selected.notation}</small></details>}
       </div>}
       <button className="secondary solve-all" onClick={onSolveAll} disabled={busy||isSolved(cube)}><Play size={15}/> Giải toàn bộ CFOP</button>
       {full&&playback?.stages&&<div className="full-stages">{playback.stages.map((s,i)=><div key={s.stage} className={playback.completed>=s.end?'complete':''}><b>{s.stage.toUpperCase()}</b><span>{s.end-(i?playback.stages![i-1].end:0)} lượt</span>{playback.completed>=s.end&&<Check size={14}/>}</div>)}</div>}
@@ -148,7 +151,7 @@ export function CrossPanel({cube,stage,onStage,orientation,playback,solving,busy
             <div className="cross-moves">{playback.moves.slice(start,segment.end).map((m,k)=><span key={k} className={start+k<playback.completed?'done':(solving||guided)&&start+k===playback.completed?'current':''}>{notation(toViewMove(m,orientation))}</span>)}</div>
           </div>
         })}</div>:<div className="cross-moves" aria-label={'Công thức '+label}>
-          {playback.moves.map((m,i)=><span key={i} className={i<playback.completed?'done':(solving||guided)&&i===playback.completed?'current':''}>{notation(toViewMove(m,orientation))}</span>)}
+          {playback.moves.map((m,i)=><span key={i} className={i<playback.completed?'done':(solving||guided)&&i===playback.completed?'current':''}>{notation(toViewMove(m,playback.grip&&!full?playback.grip:orientation))}</span>)}
           {!playback.moves.length&&<span>Không cần xoay</span>}
         </div>}
       </div>}

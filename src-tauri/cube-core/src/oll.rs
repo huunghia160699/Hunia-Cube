@@ -1,6 +1,8 @@
 //! One-look OLL, using all 57 orientation classes modulo free-layer turns.
 use super::cross::{center_frame, FACES};
-use super::last_layer::{apply, dot, mapped, rank, setups, world_face, AlgorithmOption};
+use super::last_layer::{
+    apply, cost, dot, grip_frame, mapped, rank, setups, world_face, AlgorithmOption,
+};
 use super::{solve_f2l, Cubie, Vec3};
 use serde::{Deserialize, Serialize};
 
@@ -44,10 +46,13 @@ pub(super) fn pattern(cube: &[Cubie], frame: &[Vec3; 6]) -> Result<String, Strin
 }
 
 pub fn solve_oll(cube: &[Cubie]) -> Result<OllSolution, String> {
+    solve_oll_front(cube, 'B')
+}
+pub fn solve_oll_front(cube: &[Cubie], front: char) -> Result<OllSolution, String> {
     if !solve_f2l(cube)?.is_empty() {
         return Err("Hãy hoàn thành Cross và F2L trước.".into());
     }
-    let frame = center_frame(cube)?;
+    let frame = grip_frame(&center_frame(cube)?, front);
     let initial = pattern(cube, &frame)?;
     if initial == "DDDDDDDDD" {
         return Ok(OllSolution {
@@ -82,7 +87,7 @@ pub fn solve_oll(cube: &[Cubie]) -> Result<OllSolution, String> {
             };
             if best
                 .as_ref()
-                .is_none_or(|b| option.moves.len() < b.moves.len())
+                .is_none_or(|b| cost(&option, &frame) < cost(b, &frame))
             {
                 best = Some(option);
             }
@@ -92,7 +97,7 @@ pub fn solve_oll(cube: &[Cubie]) -> Result<OllSolution, String> {
             options.push(option);
         }
     }
-    rank(&mut options);
+    rank(&mut options, &frame);
     let moves = options
         .first()
         .ok_or("Không nhận diện được trường hợp OLL hợp lệ.")?
@@ -172,6 +177,36 @@ mod tests {
                 let next = apply(&cube, &option.moves).unwrap();
                 assert_eq!(pattern(&next, &frame).unwrap(), "DDDDDDDDD");
                 assert!(solve_f2l(&next).unwrap().is_empty());
+            }
+        }
+    }
+
+    #[test]
+    fn oll_options_solve_from_all_four_fronts() {
+        for line in CASES.lines() {
+            let parts: Vec<_> = line.split('|').collect();
+            let mut cube = solved();
+            for m in parts[2].split_whitespace().rev() {
+                let inverse = if m.ends_with('2') {
+                    m.to_string()
+                } else if m.ends_with('\'') {
+                    m[..1].to_string()
+                } else {
+                    format!("{m}'")
+                };
+                cube = turn(&cube, &inverse).unwrap();
+            }
+            let frame = center_frame(&cube).unwrap();
+            for front in ['B', 'R', 'F', 'L'] {
+                let grip = grip_frame(&frame, front);
+                let result = solve_oll_front(&cube, front).unwrap();
+                assert_eq!(result.case_id, parts[0].parse::<u8>().unwrap());
+                for o in &result.options {
+                    let next = apply(&cube, &o.moves).unwrap();
+                    assert_eq!(pattern(&next, &frame).unwrap(), "DDDDDDDDD");
+                    assert!(solve_f2l(&next).unwrap().is_empty());
+                    assert!(cost(&result.options[0], &grip) <= cost(o, &grip));
+                }
             }
         }
     }

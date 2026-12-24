@@ -1,6 +1,9 @@
 import { inverse, type Move } from '../cube/engine';
 
+import type { ViewOrientation } from '../cube/orientation';
+
 export interface CrossPlayback {
+  grip?:ViewOrientation;
   moves: Move[];
   completed: number;
   guided?: boolean;

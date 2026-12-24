@@ -48,8 +48,36 @@ pub(super) fn apply(cube: &[Cubie], moves: &[String]) -> Result<Vec<Cubie>, Stri
     Ok(next)
 }
 
-pub(super) fn rank(options: &mut Vec<AlgorithmOption>) {
-    options.sort_by_key(|o| (o.moves.len(), o.id.parse::<usize>().unwrap_or(0)));
+pub(super) fn grip_frame(frame: &[Vec3; 6], front: char) -> [Vec3; 6] {
+    let sides = ['B', 'R', 'F', 'L'];
+    let offset = sides.iter().position(|&f| f == front).unwrap_or(0);
+    let mut result = *frame;
+    for (i, face) in sides.iter().enumerate() {
+        let target = FACES.iter().position(|f| f == face).unwrap();
+        let color = sides[(i + offset) % 4];
+        let source = FACES.iter().position(|&f| f == color).unwrap();
+        result[target] = frame[source];
+    }
+    result
+}
+pub(super) fn cost(o: &AlgorithmOption, frame: &[Vec3; 6]) -> (usize, usize) {
+    let awkward = [world_face(frame, 'F'), world_face(frame, 'U')];
+    (
+        o.moves
+            .iter()
+            .map(|m| {
+                if awkward.contains(&m.chars().next().unwrap()) {
+                    4
+                } else {
+                    1
+                }
+            })
+            .sum(),
+        o.moves.len(),
+    )
+}
+pub(super) fn rank(options: &mut Vec<AlgorithmOption>, frame: &[Vec3; 6]) {
+    options.sort_by_key(|o| (cost(o, frame), o.id.parse::<usize>().unwrap_or(0)));
     let mut seen = std::collections::HashSet::new();
     options.retain(|o| seen.insert(o.moves.clone()));
 }
